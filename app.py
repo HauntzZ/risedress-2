@@ -145,7 +145,6 @@ def _verify_supabase_password(email: str, password: str) -> dict:
     url = f"{supabase_url}/auth/v1/token?grant_type=password"
     headers = {
         "apikey": publishable_key,
-        "Authorization": f"Bearer {publishable_key}",
         "Content-Type": "application/json",
     }
     return _supabase_json_request(url, headers, {"email": email, "password": password})
