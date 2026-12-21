@@ -248,11 +248,14 @@
 
   function tab(d) {
     $("dash").classList.toggle("hid", !d);
-    $("inp").classList.toggle("hid", d);
+    const inputPanel = $("inp");
+    if (inputPanel) inputPanel.classList.toggle("hid", d);
     $("nD").classList.toggle("is-on", d);
-    $("nI").classList.toggle("is-on", !d);
+    if (canEdit) {
+      $("nI").classList.toggle("is-on", !d);
+      $("nI").setAttribute("aria-selected", String(!d));
+    }
     $("nD").setAttribute("aria-selected", String(d));
-    $("nI").setAttribute("aria-selected", String(!d));
     if (!d && canEdit) build();
   }
   $("nD").onclick = () => tab(true);
