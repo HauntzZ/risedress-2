@@ -485,7 +485,15 @@ def build_live_pulse_payload(tanggal: str | None = None):
         if not code:
             continue
         previous = latest_schedule_by_line.get(code)
-        if previous is None or str(s.get("updated_at") or "") >= str(previous.get("updated_at") or ""):
+        current_plan = _num(s.get("daily_plan"), 0)
+        previous_plan = _num(previous.get("daily_plan"), 0) if previous else 0
+        current_updated = str(s.get("updated_at") or "")
+        previous_updated = str(previous.get("updated_at") or "") if previous else ""
+        if (
+            previous is None
+            or (current_plan > 0 and previous_plan <= 0)
+            or ((current_plan > 0) == (previous_plan > 0) and current_updated >= previous_updated)
+        ):
             latest_schedule_by_line[code] = s
 
     kpi["plan_per_day"] = sum(_num(s.get("daily_plan"), 0) for s in latest_schedule_by_line.values())
