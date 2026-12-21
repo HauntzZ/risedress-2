@@ -922,8 +922,8 @@ def weekly_shipment():
 
 @app.route("/admin-finishing-login")
 def admin_finishing_login():
-    if session.get("user_email") and session.get("user_role") == "admin":
-        return redirect(url_for("admin_finishing"))
+    # Always require a fresh login when entering Admin Finishing,
+    # matching the Admin Monitoring access flow.
     session.clear()
     return redirect(url_for("login", next=url_for("admin_finishing")))
 
