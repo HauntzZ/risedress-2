@@ -750,7 +750,8 @@ def input_harian():
         user_email=session.get("user_email"),
         lines=data.get("lines", []),
         drafts=session.get("input_drafts", []),
-        manual_rows=manual_rows,\n        today_date=datetime.now(WIB).strftime("%Y-%m-%d"),
+        manual_rows=manual_rows,
+        today_date=datetime.now(WIB).strftime("%Y-%m-%d"),
         excel_exists=os.path.exists(EXCEL_PATH),
         excel_last_updated=_get_excel_updated_at(),
     )
