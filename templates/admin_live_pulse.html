@@ -19,7 +19,14 @@
   {% for s in schedules %}
     {% set code = (s.line_code or '') | string | trim | upper %}
     {% set shift_norm = (s.shift or 'MORNING') | string | trim | upper %}
-    {% if code and (code not in sched_map or (s.updated_at or '') >= (sched_map.get(code, {}).updated_at or '')) %}
+    {% set prev = sched_map.get(code, {}) %}
+    {% set s_plan = s.daily_plan | default(0) | float %}
+    {% set prev_plan = prev.daily_plan | default(0) | float %}
+    {% if code and (
+      code not in sched_map
+      or (s_plan > 0 and prev_plan <= 0)
+      or ((s_plan > 0) == (prev_plan > 0) and (s.updated_at or '') >= (prev.updated_at or ''))
+    ) %}
       {% set _ = sched_map.update({code: s}) %}
     {% endif %}
   {% endfor %}
