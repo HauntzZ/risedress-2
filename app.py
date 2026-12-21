@@ -2,14 +2,15 @@ from datetime import datetime, timedelta
 from functools import wraps
 import json
 import os
-from urllib.parse import urljoin, urlparse
+from urllib.parse import quote, urljoin, urlparse
+import urllib.error
+import urllib.request
 from zoneinfo import ZoneInfo
 
 from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
 import openpyxl
 import pymysql
 from pymysql.cursors import DictCursor
-from werkzeug.security import check_password_hash
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "dev-secret-key-ganti-di-production")
@@ -98,21 +99,43 @@ def get_db_conn():
     return pymysql.connect(**DB_CONFIG)
 
 
-def _get_user_by_email(email: str) -> tuple[dict | None, str | None]:
-    email_norm = email.strip().lower()
+def _supabase_json_request(url: str, headers: dict, payload: dict | None = None) -> dict:
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    req = urllib.request.Request(url, data=data, headers=headers, method="POST" if payload is not None else "GET")
     try:
-        conn = get_db_conn()
-        try:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "SELECT id, email, password_hash, role FROM users WHERE LOWER(email) = %s LIMIT 1",
-                    (email_norm,),
-                )
-                return cur.fetchone(), None
-        finally:
-            conn.close()
-    except pymysql.MySQLError as exc:
-        return None, str(exc)
+        with urllib.request.urlopen(req, timeout=12) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"Supabase request failed with status {exc.code}") from None
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+        raise RuntimeError("Supabase authentication service is unavailable") from None
+
+
+def _get_supabase_profile_by_username(username: str) -> dict | None:
+    supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    secret_key = os.environ.get("SUPABASE_SECRET_KEY", "")
+    if not supabase_url or not secret_key:
+        raise RuntimeError("Supabase backend configuration is incomplete")
+
+    query = quote(username, safe="")
+    url = f"{supabase_url}/rest/v1/profiles?username=eq.{query}&select=id,email,role&limit=1"
+    result = _supabase_json_request(url, {"apikey": secret_key})
+    return result[0] if isinstance(result, list) and result else None
+
+
+def _verify_supabase_password(email: str, password: str) -> dict:
+    supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    publishable_key = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "")
+    if not supabase_url or not publishable_key:
+        raise RuntimeError("Supabase Auth configuration is incomplete")
+
+    url = f"{supabase_url}/auth/v1/token?grant_type=password"
+    headers = {
+        "apikey": publishable_key,
+        "Authorization": f"Bearer {publishable_key}",
+        "Content-Type": "application/json",
+    }
+    return _supabase_json_request(url, headers, {"email": email, "password": password})
 
 
 def _load_pulse_store() -> dict:
@@ -607,42 +630,53 @@ def login():
         session["next_url"] = next_param
 
     if request.method == "POST":
-        email = request.form.get("email", "").strip().lower()
+        username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
         remember = request.form.get("remember") == "1"
 
-        if not email or not password:
-            flash("Email/ID dan kata sandi wajib diisi.", "error")
-            return render_template("login.html", email=email, next_url=next_param or "")
+        if not username or not password:
+            flash("Username dan kata sandi wajib diisi.", "error")
+            return render_template("login.html", username=username, next_url=next_param or "")
 
-        user, db_err = _get_user_by_email(email)
-        if db_err:
-            flash("Koneksi database MySQL gagal. Pastikan MySQL di XAMPP sudah aktif.", "error")
-            return render_template("login.html", email=email, next_url=next_param or "")
+        try:
+            profile = _get_supabase_profile_by_username(username)
+            if not profile or not profile.get("email"):
+                flash("Username atau kata sandi salah.", "error")
+                return render_template("login.html", username=username, next_url=next_param or "")
+            auth_user = _verify_supabase_password(profile["email"], password)
+        except RuntimeError as exc:
+            app.logger.warning("Supabase login unavailable: %s", str(exc))
+            flash("Layanan login sedang tidak tersedia. Silakan coba kembali.", "error")
+            return render_template("login.html", username=username, next_url=next_param or "")
 
-        if not user or not check_password_hash(user["password_hash"], password):
-            flash("Email/ID atau kata sandi salah.", "error")
-            return render_template("login.html", email=email, next_url=next_param or "")
+        if not auth_user.get("access_token") or not auth_user.get("user"):
+            flash("Username atau kata sandi salah.", "error")
+            return render_template("login.html", username=username, next_url=next_param or "")
 
+        session.clear()
         session.permanent = remember
-        session["user_email"] = user["email"]
-        session["user_role"] = user["role"]
+        session["user_id"] = profile["id"]
+        session["username"] = username
+        session["user_email"] = profile["email"]
+        session["user_role"] = profile["role"]
 
         next_url = next_param if _is_safe_url(next_param) else session.get("next_url")
         session.pop("next_url", None)
         if not _is_safe_url(next_url):
-            next_url = url_for("admin_live_pulse" if user["role"] == "admin" else "input_harian")
+            next_url = url_for("admin_live_pulse" if profile["role"] == "admin" else "input_harian")
 
-        flash(f"Mode input aktif untuk {user['email']} ({user['role']}).", "success")
+        flash(f"Login berhasil sebagai {username} ({profile['role']}).", "success")
         return redirect(next_url)
 
-    return render_template("login.html", email=email, next_url=next_param or "")
+    return render_template("login.html", username="", next_url=next_param or "")
 
 
 @app.route("/logout")
 def logout():
     session.pop("user_email", None)
     session.pop("user_role", None)
+    session.pop("user_id", None)
+    session.pop("username", None)
     session.permanent = False
     flash("Sesi input telah ditutup.", "success")
     return redirect(url_for("dashboard"))
@@ -652,6 +686,8 @@ def logout():
 def input_login():
     session.pop("user_email", None)
     session.pop("user_role", None)
+    session.pop("user_id", None)
+    session.pop("username", None)
     session["next_url"] = url_for("input_harian")
     flash("Silakan login terlebih dahulu untuk memasukkan data.", "error")
     return redirect(url_for("login", next=url_for("input_harian")))
@@ -684,7 +720,7 @@ def kontak():
 
 
 @app.route("/input-harian", methods=["GET", "POST"])
-@role_required("admin", "supervisor")
+@role_required("admin", "ie_input")
 def input_harian():
     data = load_excel_dashboard()
 
