@@ -68,7 +68,7 @@
         <p class="eyebrow">OPERATOR &amp; ADMIN ACCESS</p>
         <h1>Masuk ke Mode Input</h1>
         <p class="subcopy">
-          Gunakan email atau ID karyawan dan kata sandi untuk melanjutkan ke halaman input.
+          Gunakan username dan kata sandi untuk melanjutkan ke halaman input.
         </p>
       </div>
 
@@ -89,15 +89,15 @@
         novalidate
       >
         <div class="field">
-          <label for="email">Email / ID Karyawan</label>
+          <label for="username">Username</label>
           <div class="input-wrap">
-            <span class="input-icon" aria-hidden="true">✉</span>
+            <span class="input-icon" aria-hidden="true">👤</span>
             <input
-              id="email"
-              name="email"
+              id="username"
+              name="username"
               type="text"
-              placeholder="contoh: spv.dress2@company.com"
-              value="{{ email or '' }}"
+              placeholder="Masukkan username"
+              value="{{ username or '' }}"
               autocomplete="username"
               required
             >
