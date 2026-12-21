@@ -645,14 +645,18 @@ def login():
                 return render_template("login.html", username=username, next_url=next_param or "")
             auth_user = _verify_supabase_password(profile["email"], password)
         except RuntimeError as exc:
-            app.logger.warning("Supabase login unavailable: %s", str(exc))
-            flash("Layanan login sedang tidak tersedia. Silakan coba kembali.", "error")
+            if "status 400" in str(exc) or "status 401" in str(exc):
+                flash("Username atau kata sandi salah.", "error")
+            else:
+                app.logger.warning("Supabase login unavailable: %s", str(exc))
+                flash("Layanan login sedang tidak tersedia. Silakan coba kembali.", "error")
             return render_template("login.html", username=username, next_url=next_param or "")
 
         if not auth_user.get("access_token") or not auth_user.get("user"):
             flash("Username atau kata sandi salah.", "error")
             return render_template("login.html", username=username, next_url=next_param or "")
 
+        pending_next_url = session.get("next_url")
         session.clear()
         session.permanent = remember
         session["user_id"] = profile["id"]
@@ -660,7 +664,7 @@ def login():
         session["user_email"] = profile["email"]
         session["user_role"] = profile["role"]
 
-        next_url = next_param if _is_safe_url(next_param) else session.get("next_url")
+        next_url = next_param if _is_safe_url(next_param) else pending_next_url
         session.pop("next_url", None)
         if not _is_safe_url(next_url):
             next_url = url_for("admin_live_pulse" if profile["role"] == "admin" else "input_harian")
@@ -704,7 +708,7 @@ def admin_login():
 
 @app.route("/beranda")
 def beranda():
-    return render_template("index.html", nama=session.get("user_email", "Pengunjung"))
+    return render_template("index.html", nama=session.get("username", "Pengunjung"))
 
 
 @app.route("/kontak", methods=["GET", "POST"])
