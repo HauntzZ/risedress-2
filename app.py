@@ -740,32 +740,6 @@ def admin_live_pulse():
 
         saved_db = _save_pulse_to_db(schedule_entry, hourly_entry)
 
-        json_store = _load_pulse_store()
-        sched_key = f"{tanggal_str}|{_norm_key(line_code, shift)}"
-        json_store["schedules"][sched_key] = schedule_entry
-
-        hourly = json_store.get("hourly", [])
-        replaced = False
-        for item in hourly:
-            item_date = str(item.get("tanggal") or "").strip()[:10]
-            if (
-                item_date == tanggal_str
-                and _norm_key(item.get("line_code"), item.get("shift")) == _norm_key(line_code, shift)
-                and int(item.get("jam_ke", 0)) == jam_ke
-            ):
-                item["tanggal"] = tanggal_str
-                item["work_plan"] = work_plan
-                item["actual_pcs"] = actual_pcs
-                item["updated_at"] = now_str
-                replaced = True
-                break
-        if not replaced:
-            hourly.append(hourly_entry)
-
-        json_store["hourly"] = hourly
-        json_store["updated_at"] = now_str
-        _save_pulse_store(json_store)
-
         if saved_db:
             flash(f"Data Line {line_code} ({tanggal_str}, {shift}, Jam {jam_ke}) berhasil disimpan ke Supabase.", "success")
         else:
