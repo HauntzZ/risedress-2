@@ -1,0 +1,678 @@
+{% extends "base.html" %}
+{% block title %}Live Pulse - Dress II Sewing Performance{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/live_pulse.css') }}?v=20261221f">
+{% endblock %}
+
+{% block content %}
+{% set kpi = kpi | default({}) %}
+{% set lines = lines | default([]) %}
+{% set hourly_variance = hourly_variance | default([]) %}
+
+{% set line_slots = [
+  '1', '2', '3A', '3B',
+  '4A', '4B', '5', '8A',
+  '8B', '9A', '9B', '11A',
+  '11B', '12A', '12B', '13A'
+] %}
+
+{% set no_of_line = (kpi.get('no_of_line') if kpi.get('no_of_line') is not none else 0) | int %}
+{% set hari_kerja = (kpi.get('hari_kerja') if kpi.get('hari_kerja') is not none else 0) | int %}
+{% set today_plan = (kpi.get('plan_per_day') if kpi.get('plan_per_day') is not none else 0) | float %}
+{% set today_act = (kpi.get('act_per_day') if kpi.get('act_per_day') is not none else 0) | float %}
+{% set today_gap = (today_plan - today_act) | abs %}
+{% set today_var = today_act - today_plan %}
+{% set today_ach = (today_act / today_plan * 100) if today_plan > 0 else 0 %}
+
+{% set ns_map = namespace(by_line={}) %}
+{% for r in lines %}
+  {% set code = (r.line or r.line_code or '') | string | trim | upper %}
+  {% if code %}
+    {% set p = (r.plan_mtd if r.plan_mtd is defined else (r.plan or 0)) | float %}
+    {% set a = (r.actual_mtd if r.actual_mtd is defined else (r.actual or 0)) | float %}
+    {% set _ = ns_map.by_line.update({
+      code: {
+        'line': code,
+        'chief': (r.chief or r.supervisor or r.buyer_style or '-') | string,
+        'plan': p,
+        'actual': a,
+        'has_data': true
+      }
+    }) %}
+  {% endif %}
+{% endfor %}
+
+{% set ns_cards = namespace(items=[], active_count=0, ok_count=0, warn_count=0, ranked=[]) %}
+{% for code in line_slots %}
+  {% if code in ns_map.by_line %}
+    {% set item = ns_map.by_line[code] %}
+    {% set pct = (item.actual / item.plan * 100) if item.plan > 0 else 0 %}
+    {% set ns_cards.active_count = ns_cards.active_count + 1 %}
+    {% if pct >= 100 %}
+      {% set ns_cards.ok_count = ns_cards.ok_count + 1 %}
+    {% else %}
+      {% set ns_cards.warn_count = ns_cards.warn_count + 1 %}
+    {% endif %}
+    {% set _ = ns_cards.items.append({
+      'line': code, 'chief': item.chief, 'plan': item.plan, 'actual': item.actual, 'pct': pct, 'has_data': true
+    }) %}
+    {% set _ = ns_cards.ranked.append({'line': code, 'chief': item.chief, 'pct': pct}) %}
+  {% else %}
+    {% set _ = ns_cards.items.append({
+      'line': code, 'chief': '-', 'plan': 0, 'actual': 0, 'pct': 0, 'has_data': false
+    }) %}
+  {% endif %}
+{% endfor %}
+
+{% set ranked_asc = ns_cards.ranked | sort(attribute='pct') %}
+{% set ranked_desc = ns_cards.ranked | sort(attribute='pct', reverse=True) %}
+{% set best_line_label = ('Line ' ~ ranked_desc[0].line) if ranked_desc else '-' %}
+{% set visible_cards = ns_cards.items[:4] %}
+{% set extra_cards = ns_cards.items[4:] %}
+
+<main class="d2-wrap d2-ref-wrap">
+  <header class="d2-hero d2-ref-hero">
+    <div class="d2-hero-left d2-ref-hero-left">
+      <button type="button" class="d2-burger d2-ref-burger" data-d2-toggle aria-label="Buka menu" aria-expanded="false">☰</button>
+      <div>
+        <p class="d2-eyebrow dash-eyebrow">Dress II Sewing · Live Monitoring</p>
+        <h1>Production Pulse &amp; Line Matrix</h1>
+        <p class="d2-sub dash-sub">
+          Periode {{ kpi.get('periode_label', '-') }} ·
+          {{ no_of_line }} Line Budget ·
+          {{ hari_kerja }} Hari Kerja
+          {% if request.args.get('date') %} · Tanggal {{ request.args.get('date') }}{% endif %}
+        </p>
+      </div>
+    </div>
+    <div class="d2-ref-hero-right">
+      <div class="d2-clock-pill" aria-label="Jam real-time WIB">
+        <span class="d2-clock-dot" aria-hidden="true"></span>
+        <span id="liveClock" class="d2-clock-digits">--:--:--</span>
+        <span class="d2-clock-zone">WIB</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Production Pulse & Real-Time Overview -->
+  <section
+    class="d2-card d2-ref-card"
+    id="pulseSection"
+    data-plan="{{ today_plan }}"
+    data-act="{{ today_act }}"
+  >
+    <div class="d2-card-head d2-ref-card-head">
+      <div>
+        <h2>Production Pulse &amp; Real-Time Overview</h2>
+        <p class="d2-sub">
+          Ringkasan progres harian terhadap target sewing aktif ·
+          <span id="pulseLastSync">Menunggu sinkronisasi...</span>
+        </p>
+      </div>
+      <span class="d2-meta-chip d2-live-dot">Live Summary</span>
+    </div>
+
+    <div class="d2-pulse-grid">
+      <div class="d2-budget-box">
+        <div class="d2-budget-top">
+          <span>Daily Achievement</span>
+          <strong id="pulseAchText">{{ "{:.0f}%".format(today_ach) }}</strong>
+        </div>
+        <div class="d2-budget-bar">
+          <i id="pulseAchBar" data-width="{{ [today_ach, 100] | min | round(1) }}"></i>
+        </div>
+        <small id="pulseRatioText">{{ "{:,.0f}".format(today_act).replace(",", ".") }} / {{ "{:,.0f}".format(today_plan).replace(",", ".") }} pcs hari ini</small>
+      </div>
+
+      <div class="d2-pulse-highlights">
+        <div class="d2-pulse-item">
+          <div>
+            <strong>Best Line Achievement</strong>
+            <span>Tertinggi terhadap target</span>
+          </div>
+          <span class="d2-badge st ok" id="bestLineBadge">{{ best_line_label }}</span>
+        </div>
+        <div class="d2-pulse-item">
+          <div>
+            <strong>On Track vs Needs Attention</strong>
+            <span>Status line aktif hari ini</span>
+          </div>
+          <span class="d2-badge st warn" id="statusSummaryBadge">
+            {{ ns_cards.ok_count }} OK · {{ ns_cards.warn_count }} Follow-up
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="d2-mini-kpis">
+      <div class="d2-mini-kpi"><span>Today's Plan</span><strong id="kpiPlan">{{ "{:,.0f}".format(today_plan).replace(",", ".") }}</strong></div>
+      <div class="d2-mini-kpi"><span>Actual Output</span><strong id="kpiActual">{{ "{:,.0f}".format(today_act).replace(",", ".") }}</strong></div>
+      <div class="d2-mini-kpi"><span>Production Gap</span><strong id="kpiGap">{{ "{:,.0f}".format(today_gap).replace(",", ".") }}</strong></div>
+      <div class="d2-mini-kpi"><span>Achievement</span><strong id="kpiAch">{{ "{:.0f}%".format(today_ach) }}</strong></div>
+      <div class="d2-mini-kpi">
+        <span>Variance</span>
+        <strong id="kpiVar" class="{{ 'is-pos' if today_var > 0 else ('is-neg' if today_var < 0 else '') }}">
+          {{ "{:+,.0f}".format(today_var).replace(",", ".") }}
+        </strong>
+      </div>
+    </div>
+  </section>
+
+  <!-- Line Performance Cards (16 slot line tetap ada, isi otomatis dari database) -->
+  <section class="d2-card d2-ref-card d2-section-gap" id="lineCardsSection">
+    <div class="d2-card-head d2-ref-card-head">
+      <div>
+        <h2>Line Performance Cards</h2>
+        <p class="d2-sub">Output, buyer/style, dan persentase pencapaian per line (database)</p>
+      </div>
+      <span class="d2-meta-chip" id="lineCardsCount">
+        {{ ns_cards.active_count }} / {{ line_slots|length }} Active Lines
+      </span>
+    </div>
+
+    <div class="d2-line-cards" id="lineCardsBody">
+      {% for r in visible_cards %}
+        {% set state = ('is-ok' if r.pct >= 100 else ('is-warn' if r.pct >= 75 else 'is-bad')) if r.has_data else 'is-empty' %}
+        <article class="d2-line-card {{ 'is-empty' if not r.has_data else '' }}" data-line-slot="{{ r.line }}">
+          <div class="d2-line-top">
+            <strong>Line {{ r.line }}</strong>
+            <span title="{{ r.chief }}">{{ r.chief }}</span>
+          </div>
+          <div class="d2-line-num">{{ "{:,.0f}".format(r.actual).replace(",", ".") if r.has_data else '-' }}</div>
+          <div class="d2-line-sub">
+            <span>{{ "/ {:,.0f} pcs".format(r.plan).replace(",", ".") if r.has_data else '/ - pcs' }}</span>
+            <span>{{ "{:.0f}%".format(r.pct) if r.has_data else '0%' }}</span>
+          </div>
+          <div class="d2-progress {{ state }}"><i data-width="{{ [r.pct, 100] | min | round(1) if r.has_data else 0 }}"></i></div>
+        </article>
+      {% endfor %}
+    </div>
+
+    <div class="d2-line-cards d2-line-cards-more" id="lineCardsMore" hidden>
+      {% for r in extra_cards %}
+        {% set state = ('is-ok' if r.pct >= 100 else ('is-warn' if r.pct >= 75 else 'is-bad')) if r.has_data else 'is-empty' %}
+        <article class="d2-line-card {{ 'is-empty' if not r.has_data else '' }}" data-line-slot="{{ r.line }}">
+          <div class="d2-line-top">
+            <strong>Line {{ r.line }}</strong>
+            <span title="{{ r.chief }}">{{ r.chief }}</span>
+          </div>
+          <div class="d2-line-num">{{ "{:,.0f}".format(r.actual).replace(",", ".") if r.has_data else '-' }}</div>
+          <div class="d2-line-sub">
+            <span>{{ "/ {:,.0f} pcs".format(r.plan).replace(",", ".") if r.has_data else '/ - pcs' }}</span>
+            <span>{{ "{:.0f}%".format(r.pct) if r.has_data else '0%' }}</span>
+          </div>
+          <div class="d2-progress {{ state }}"><i data-width="{{ [r.pct, 100] | min | round(1) if r.has_data else 0 }}"></i></div>
+        </article>
+      {% endfor %}
+    </div>
+
+    <div class="d2-card-toggle-wrap">
+      <button
+        type="button"
+        class="d2-card-toggle"
+        id="toggleLineCardsBtn"
+        aria-expanded="false"
+        aria-controls="lineCardsMore"
+        aria-label="Tampilkan sisa line performance cards"
+        title="Tampilkan semua 16 line"
+      >⌄</button>
+    </div>
+  </section>
+
+  <!-- Hourly Production Variance by Line -->
+  <section class="d2-card d2-ref-card d2-section-gap" id="hourlyVarianceSection">
+    <div class="d2-card-head d2-ref-card-head">
+      <div>
+        <h2>Hourly Production Variance by Line</h2>
+        <p class="d2-sub">Ringkasan shift / jam berjalan dan kumulatif variance</p>
+      </div>
+      <span class="d2-meta-chip d2-live-dot">Live PCS</span>
+    </div>
+
+    <div class="d2-table-wrap d2-ref-table-wrap">
+      <table class="d2-table d2-ref-table" id="hourlyVarianceTable">
+        <thead>
+          <tr>
+            <th>Line</th>
+            <th>Shift / Jam</th>
+            <th class="num">Plan</th>
+            <th class="num">Actual</th>
+            <th class="num">Variance</th>
+          </tr>
+        </thead>
+        <tbody id="hourlyVarianceBody">
+          {% set ns = namespace(total_var=0) %}
+          {% for h in hourly_variance %}
+            {% set hp = (h.plan or 0) | float %}
+            {% set ha = (h.actual or 0) | float %}
+            {% set hv = ha - hp %}
+            {% set ns.total_var = ns.total_var + hv %}
+            <tr>
+              <td><strong>{{ h.line }}</strong></td>
+              <td>{{ h.shift }}</td>
+              <td class="num">{{ "{:,.0f}".format(hp).replace(",", ".") }}</td>
+              <td class="num">{{ "{:,.0f}".format(ha).replace(",", ".") }}</td>
+              <td class="num">
+                <span class="d2-var-bar {{ 'pos' if hv > 0 else ('neg' if hv < 0 else 'zero') }}">
+                  {{ "{:+,.0f}".format(hv).replace(",", ".") }}
+                </span>
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="5">Belum ada input jam berjalan. Input melalui Admin Live Pulse.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="4"><strong>DRESS 2 · CUMULATIVE VARIANCE</strong></td>
+            <td class="num"><strong id="hourlyCumulativeVar">{{ "{:+,.0f}".format(ns.total_var).replace(",", ".") }}</strong></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+
+  <!-- Line Performance Ranking & Priority Follow-up -->
+  <section class="d2-grid-2 d2-section-gap" id="rankingSection">
+    <article class="d2-card d2-ref-card">
+      <div class="d2-card-head d2-ref-card-head">
+        <div>
+          <h2>Line Performance Ranking</h2>
+          <p class="d2-sub">Perbandingan terendah vs tertinggi terhadap target</p>
+        </div>
+      </div>
+
+      <div class="d2-rank-split">
+        <div class="d2-rank-col">
+          <h3>Lowest Achievement</h3>
+          <div class="d2-ranks" id="lowestRanks">
+            {% for r in ranked_asc[:3] %}
+              <div class="d2-rank rk" data-pct="{{ [r.pct, 100] | min | round(1) }}">
+                <span>Line {{ r.line }}</span><i><b></b></i><strong>{{ "{:.0f}%".format(r.pct) }}</strong>
+              </div>
+            {% else %}
+              <p class="d2-sub">-</p>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="d2-rank-col">
+          <h3>Highest Achievement</h3>
+          <div class="d2-ranks" id="highestRanks">
+            {% for r in ranked_desc[:3] %}
+              <div class="d2-rank rk" data-pct="{{ [r.pct, 100] | min | round(1) }}">
+                <span>Line {{ r.line }}</span><i><b></b></i><strong>{{ "{:.0f}%".format(r.pct) }}</strong>
+              </div>
+            {% else %}
+              <p class="d2-sub">-</p>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="d2-card d2-ref-card">
+      <div class="d2-card-head d2-ref-card-head">
+        <div>
+          <h2>Priority Follow-up</h2>
+          <p class="d2-sub">Line di bawah target yang perlu perhatian tim</p>
+        </div>
+      </div>
+
+      <div class="d2-priority-list" id="priorityList">
+        {% set below = ranked_asc | selectattr('pct', 'lt', 100) | list %}
+        {% for r in below[:3] %}
+          <div class="d2-priority-row">
+            <span class="d2-priority-idx">#{{ loop.index }}</span>
+            <div><strong>Line {{ r.line }}</strong><small>{{ r.chief }} · Perlu evaluasi balancing &amp; supply</small></div>
+            <span class="d2-badge st warn">{{ "{:.0f}%".format(r.pct) }}</span>
+          </div>
+        {% else %}
+          <p class="d2-sub">{% if ranked_asc %}Semua line sudah mencapai target.{% else %}-{% endif %}</p>
+        {% endfor %}
+      </div>
+    </article>
+  </section>
+</main>
+
+<script>
+  (() => {
+    const LINE_SLOTS = [
+      "1", "2", "3A", "3B",
+      "4A", "4B", "5", "8A",
+      "8B", "9A", "9B", "11A",
+      "11B", "12A", "12B", "13A"
+    ];
+
+    const applyWidths = (root = document) => {
+      root.querySelectorAll("[data-width]").forEach((el) => {
+        const w = Math.max(0, Math.min(100, parseFloat(el.dataset.width || "0") || 0));
+        el.style.width = `${w}%`;
+      });
+      root.querySelectorAll("#rankingSection .d2-rank").forEach((el) => {
+        const b = el.querySelector("i b");
+        const pct = Math.max(0, Math.min(100, parseFloat(el.dataset.pct || "0") || 0));
+        if (b) b.style.width = `${pct}%`;
+      });
+    };
+    applyWidths();
+
+    const toggleBtn = document.getElementById("toggleLineCardsBtn");
+    const moreCards = document.getElementById("lineCardsMore");
+    const countChip = document.getElementById("lineCardsCount");
+    const moreKey = "d2_line_cards_expanded_v2";
+
+    const setExpanded = (expanded, persist = true) => {
+      if (!moreCards || !toggleBtn) return;
+      moreCards.hidden = !expanded;
+      toggleBtn.textContent = expanded ? "⌃" : "⌄";
+      toggleBtn.setAttribute("aria-expanded", String(expanded));
+      toggleBtn.setAttribute("aria-label", expanded ? "Sembunyikan sisa line" : "Tampilkan semua line");
+      toggleBtn.title = expanded ? "Sembunyikan sisa line" : "Tampilkan semua 16 line";
+      if (persist) {
+        try { localStorage.setItem(moreKey, expanded ? "1" : "0"); } catch (_) {}
+      }
+    };
+
+    try {
+      if (localStorage.getItem(moreKey) === "1") {
+        setExpanded(true, false);
+      }
+    } catch (_) {}
+
+    toggleBtn?.addEventListener("click", () => {
+      setExpanded(Boolean(moreCards?.hidden));
+    });
+
+    // Jam real-time (WIB)
+    const clockEl = document.getElementById("liveClock");
+    const clockFmt = new Intl.DateTimeFormat("id-ID", {
+      timeZone: "Asia/Jakarta",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    });
+    const tickClock = () => {
+      if (!clockEl) return;
+      clockEl.textContent = clockFmt.format(new Date()).replaceAll(".", ":");
+    };
+    tickClock();
+    setInterval(tickClock, 1000);
+
+    const pulseSection = document.getElementById("pulseSection");
+    const fallbackPlan = Number(pulseSection?.dataset.plan || 0);
+    const fallbackAct = Number(pulseSection?.dataset.act || 0);
+
+    const fmtId = (n) => Number(n || 0).toLocaleString("id-ID", { maximumFractionDigits: 0 });
+    const fmtSignedId = (n) => {
+      const val = Number(n || 0);
+      return `${val >= 0 ? "+" : "-"}${fmtId(Math.abs(val))}`;
+    };
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (m) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+
+    const applyPulseKpi = (plan, act, updatedAtText = "") => {
+      const p = Number(plan) || 0;
+      const a = Number(act) || 0;
+      const gap = Math.abs(p - a);
+      const variance = a - p;
+      const ach = p > 0 ? (a / p) * 100 : 0;
+
+      const elPlan = document.getElementById("kpiPlan");
+      const elAct = document.getElementById("kpiActual");
+      const elGap = document.getElementById("kpiGap");
+      const elAch = document.getElementById("kpiAch");
+      const elVar = document.getElementById("kpiVar");
+      const elAchText = document.getElementById("pulseAchText");
+      const elAchBar = document.getElementById("pulseAchBar");
+      const elRatio = document.getElementById("pulseRatioText");
+      const elLastSync = document.getElementById("pulseLastSync");
+
+      if (elPlan) elPlan.textContent = fmtId(p);
+      if (elAct) elAct.textContent = fmtId(a);
+      if (elGap) elGap.textContent = fmtId(gap);
+      if (elAch) elAch.textContent = `${Math.round(ach)}%`;
+      if (elVar) {
+        elVar.textContent = fmtSignedId(variance);
+        elVar.classList.toggle("is-pos", variance > 0);
+        elVar.classList.toggle("is-neg", variance < 0);
+      }
+      if (elAchText) elAchText.textContent = `${Math.round(ach)}%`;
+      if (elAchBar) elAchBar.style.width = `${Math.max(0, Math.min(100, ach)).toFixed(1)}%`;
+      if (elRatio) elRatio.textContent = `${fmtId(a)} / ${fmtId(p)} pcs hari ini`;
+      if (elLastSync) {
+        elLastSync.textContent = updatedAtText ? `Update ${updatedAtText}` : "Belum ada update";
+      }
+    };
+
+    const renderHourlyVariance = (rows) => {
+      const tbody = document.getElementById("hourlyVarianceBody");
+      const cumEl = document.getElementById("hourlyCumulativeVar");
+      if (!tbody) return;
+
+      if (!Array.isArray(rows) || rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5">Belum ada input jam berjalan. Input melalui Admin Live Pulse.</td></tr>`;
+        if (cumEl) cumEl.textContent = "+0";
+        return;
+      }
+
+      let totalVar = 0;
+      tbody.innerHTML = rows.map((h) => {
+        const hp = Number(h.plan || 0);
+        const ha = Number(h.actual || 0);
+        const hv = ha - hp;
+        totalVar += hv;
+        const cls = hv > 0 ? "pos" : (hv < 0 ? "neg" : "zero");
+        return `
+          <tr>
+            <td><strong>${esc(h.line || "-")}</strong></td>
+            <td>${esc(h.shift || "-")}</td>
+            <td class="num">${fmtId(hp)}</td>
+            <td class="num">${fmtId(ha)}</td>
+            <td class="num"><span class="d2-var-bar ${cls}">${fmtSignedId(hv)}</span></td>
+          </tr>
+        `;
+      }).join("");
+      if (cumEl) cumEl.textContent = fmtSignedId(totalVar);
+    };
+
+    const renderRankingsAndHighlights = (activeItems) => {
+      const bestBadge = document.getElementById("bestLineBadge");
+      const statusBadge = document.getElementById("statusSummaryBadge");
+      const lowEl = document.getElementById("lowestRanks");
+      const highEl = document.getElementById("highestRanks");
+      const prioEl = document.getElementById("priorityList");
+
+      if (!Array.isArray(activeItems) || activeItems.length === 0) {
+        if (bestBadge) bestBadge.textContent = "-";
+        if (statusBadge) statusBadge.textContent = "0 OK · 0 Follow-up";
+        if (lowEl) lowEl.innerHTML = `<p class="d2-sub">-</p>`;
+        if (highEl) highEl.innerHTML = `<p class="d2-sub">-</p>`;
+        if (prioEl) prioEl.innerHTML = `<p class="d2-sub">-</p>`;
+        return;
+      }
+
+      const okCount = activeItems.filter((x) => x.pct >= 100).length;
+      const warnCount = activeItems.length - okCount;
+      const asc = [...activeItems].sort((a, b) => a.pct - b.pct);
+      const desc = [...activeItems].sort((a, b) => b.pct - a.pct);
+
+      if (bestBadge && desc[0]) bestBadge.textContent = `Line ${desc[0].line}`;
+      if (statusBadge) statusBadge.textContent = `${okCount} OK · ${warnCount} Follow-up`;
+
+      const makeRankHtml = (arr) => arr.slice(0, 3).map((x) => `
+        <div class="d2-rank rk" data-pct="${Math.max(0, Math.min(100, x.pct)).toFixed(1)}">
+          <span>Line ${esc(x.line)}</span><i><b></b></i><strong>${Math.round(x.pct)}%</strong>
+        </div>
+      `).join("");
+
+      if (lowEl) lowEl.innerHTML = makeRankHtml(asc);
+      if (highEl) highEl.innerHTML = makeRankHtml(desc);
+
+      const below = asc.filter((x) => x.pct < 100).slice(0, 3);
+      if (prioEl) {
+        prioEl.innerHTML = below.length
+          ? below.map((x, idx) => `
+              <div class="d2-priority-row">
+                <span class="d2-priority-idx">#${idx + 1}</span>
+                <div><strong>Line ${esc(x.line)}</strong><small>${esc(x.chief)} · Perlu evaluasi balancing &amp; supply</small></div>
+                <span class="d2-badge st warn">${Math.round(x.pct)}%</span>
+              </div>
+            `).join("")
+          : `<p class="d2-sub">Semua line aktif sudah mencapai target.</p>`;
+      }
+      applyWidths(document.getElementById("rankingSection") || document);
+    };
+
+    const makeSlotCardHtml = (r) => {
+      if (!r.hasData) {
+        return `
+          <article class="d2-line-card is-empty" data-line-slot="${esc(r.line)}">
+            <div class="d2-line-top">
+              <strong>Line ${esc(r.line)}</strong>
+              <span>-</span>
+            </div>
+            <div class="d2-line-num">-</div>
+            <div class="d2-line-sub">
+              <span>/ - pcs</span>
+              <span>0%</span>
+            </div>
+            <div class="d2-progress is-empty"><i data-width="0"></i></div>
+          </article>
+        `;
+      }
+      const pct = r.plan > 0 ? (r.actual / r.plan) * 100 : 0;
+      const state = pct >= 100 ? "is-ok" : (pct >= 75 ? "is-warn" : "is-bad");
+      return `
+        <article class="d2-line-card" data-line-slot="${esc(r.line)}">
+          <div class="d2-line-top">
+            <strong>Line ${esc(r.line)}</strong>
+            <span title="${esc(r.chief)}">${esc(r.chief)}</span>
+          </div>
+          <div class="d2-line-num">${fmtId(r.actual)}</div>
+          <div class="d2-line-sub">
+            <span>/ ${fmtId(r.plan)} pcs</span>
+            <span>${Math.round(pct)}%</span>
+          </div>
+          <div class="d2-progress ${state}"><i data-width="${Math.max(0, Math.min(100, pct)).toFixed(1)}"></i></div>
+        </article>
+      `;
+    };
+
+    const renderSchedulesIntoCards = (schedules, hourlyArr) => {
+      const body = document.getElementById("lineCardsBody");
+      if (!body) return;
+
+      // Nilai kumulatif terakhir (jam_ke tertinggi) per line|shift
+      const latestByKey = new Map();
+      const bestJamByKey = new Map();
+      if (Array.isArray(hourlyArr)) {
+        hourlyArr.forEach((h) => {
+          const code = String(h.line_code || "").trim().toUpperCase();
+          const shift = String(h.shift || "").trim().toUpperCase();
+          if (!code) return;
+          const key = `${code}|${shift}`;
+          const jk = Number(h.jam_ke || 0);
+          const val = Number(h.actual_pcs || 0);
+          if (!bestJamByKey.has(key) || jk >= bestJamByKey.get(key)) {
+            bestJamByKey.set(key, jk);
+            latestByKey.set(key, val);
+          }
+        });
+      }
+
+      const actualByLine = new Map();
+      latestByKey.forEach((val, key) => {
+        const code = key.split("|", 1)[0];
+        actualByLine.set(code, (actualByLine.get(code) || 0) + val);
+      });
+
+      const dbByLine = new Map();
+      if (Array.isArray(schedules)) {
+        schedules.forEach((s) => {
+          const code = String(s.line_code || "").trim().toUpperCase();
+          if (!code) return;
+          const prev = dbByLine.get(code) || {
+            line: code,
+            chief: s.buyer_style || s.shift || "-",
+            plan: 0,
+            actual: 0,
+            hasData: true,
+          };
+          prev.plan += Number(s.daily_plan || 0);
+          prev.actual = actualByLine.has(code) ? actualByLine.get(code) : 0;
+          prev.chief = s.buyer_style || prev.chief;
+          dbByLine.set(code, prev);
+        });
+      }
+
+      // Pastikan line yang hanya ada di hourly juga ikut masuk
+      actualByLine.forEach((val, code) => {
+        if (!dbByLine.has(code)) {
+          dbByLine.set(code, {
+            line: code,
+            chief: "-",
+            plan: 0,
+            actual: val,
+            hasData: true,
+          });
+        }
+      });
+
+      const slots = [...LINE_SLOTS];
+      dbByLine.forEach((_, code) => {
+        if (!slots.includes(code)) slots.push(code);
+      });
+
+      const merged = slots.map((code) => {
+        if (dbByLine.has(code)) {
+          const item = dbByLine.get(code);
+          return { ...item, pct: item.plan > 0 ? (item.actual / item.plan) * 100 : 0 };
+        }
+        return { line: code, chief: "-", plan: 0, actual: 0, pct: 0, hasData: false };
+      });
+
+      body.innerHTML = merged.slice(0, 4).map(makeSlotCardHtml).join("");
+      if (moreCards) {
+        moreCards.innerHTML = merged.slice(4).map(makeSlotCardHtml).join("");
+      }
+
+      const activeItems = merged.filter((x) => x.hasData);
+      if (countChip) {
+        countChip.textContent = `${activeItems.length} / ${merged.length} Active Lines`;
+      }
+
+      applyWidths(document.getElementById("lineCardsSection") || document);
+      renderRankingsAndHighlights(activeItems);
+    };
+
+    const syncLivePulse = async () => {
+      try {
+        const urlDate = new URLSearchParams(window.location.search).get("date");
+        const apiUrl = urlDate
+          ? `/api/live-pulse?date=${encodeURIComponent(urlDate)}`
+          : "/api/live-pulse";
+        const res = await fetch(apiUrl, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const k = data.kpi || data;
+        const plan = k.plan_per_day ?? fallbackPlan;
+        const act = k.act_per_day ?? fallbackAct;
+        applyPulseKpi(plan, act, data.updated_at || k.updated_at || "");
+        if (Array.isArray(data.hourly_variance)) {
+          renderHourlyVariance(data.hourly_variance);
+        }
+        renderSchedulesIntoCards(data.schedules || [], data.hourly || []);
+      } catch (_) {}
+    };
+
+    window.d2ApplyPulseKpi = applyPulseKpi;
+    syncLivePulse();
+    setInterval(syncLivePulse, 10 * 1000);
+  })();
+</script>
+{% endblock %}

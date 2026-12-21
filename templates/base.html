@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Dress II Sewing Performance{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}?v=20261219i">
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="{% block body_class %}dash-page d2-ref-page{% endblock %}">
+  {% set ep = request.endpoint or '' %}
+
+  <div class="d2-ref-shell" id="d2RefShell">
+    <!-- Sidebar Navigasi -->
+    <aside class="d2-ref-sidebar" id="d2RefSidebar" aria-label="Menu navigasi">
+      <div class="d2-ref-brand">
+        <div class="d2-ref-hanger" aria-hidden="true">🧥</div>
+        <strong>DRESS 2</strong>
+        <span>Garment Manufacturing</span>
+      </div>
+
+      <button
+        type="button"
+        class="d2-ref-side-close"
+        id="sidebarCollapseBtn"
+        aria-controls="d2RefSidebar"
+        aria-label="Sembunyikan atau tampilkan sidebar"
+        aria-pressed="false"
+        title="Sembunyikan / Tampilkan sidebar"
+      >‹</button>
+
+      <nav class="d2-ref-nav" aria-label="Navigasi utama">
+        <a
+          class="d2-ref-link {{ 'is-active' if ep == 'dashboard' else '' }}"
+          href="{{ url_for('dashboard') }}"
+          {% if ep == 'dashboard' %}aria-current="page"{% endif %}
+        >
+          <span aria-hidden="true">🏠</span>
+          <span>Dashboard</span>
+        </a>
+
+        <a
+          class="d2-ref-link {{ 'is-active' if ep == 'live_pulse' else '' }}"
+          href="{{ url_for('live_pulse') }}"
+          {% if ep == 'live_pulse' %}aria-current="page"{% endif %}
+        >
+          <span aria-hidden="true">⚡</span>
+          <span>Monitoring</span>
+        </a>
+
+        <a
+          class="d2-ref-link {{ 'is-active' if ep == 'weekly_shipment' else '' }}"
+          href="{{ url_for('weekly_shipment') }}"
+          {% if ep == 'weekly_shipment' %}aria-current="page"{% endif %}
+        >
+          <span aria-hidden="true">🚚</span>
+          <span>Weekly Shipment</span>
+        </a>
+      </nav>
+
+      <div class="d2-ref-promo">
+        <div class="d2-ref-shirt" aria-hidden="true">👔</div>
+        <p>Build a High-Output Line for Higher Productivity</p>
+        <div class="d2-ref-bars" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Backdrop Mobile Drawer -->
+    <div class="d2-ref-backdrop" id="d2RefBackdrop" aria-hidden="true"></div>
+
+    <!-- Konten Utama -->
+    <div class="d2-ref-main" id="d2RefMain">
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const MOBILE_BREAKPOINT = 900;
+      const STORAGE_KEY = "d2_sidebar_collapsed";
+
+      const shell = document.getElementById("d2RefShell");
+      const backdrop = document.getElementById("d2RefBackdrop");
+      const collapseBtn = document.getElementById("sidebarCollapseBtn");
+
+      if (!shell) return;
+
+      const isMobile = () => window.innerWidth <= MOBILE_BREAKPOINT;
+
+      const readStorage = () => {
+        try {
+          return localStorage.getItem(STORAGE_KEY) === "1";
+        } catch (_) {
+          return false;
+        }
+      };
+
+      const writeStorage = (collapsed) => {
+        try {
+          localStorage.setItem(STORAGE_KEY, collapsed ? "1" : "0");
+        } catch (_) {}
+      };
+
+      const syncToggleButtons = (expanded) => {
+        document.querySelectorAll("[data-d2-toggle]").forEach((btn) => {
+          btn.setAttribute("aria-expanded", String(expanded));
+        });
+      };
+
+      const syncCollapseButton = (collapsed) => {
+        if (!collapseBtn) return;
+        collapseBtn.textContent = collapsed ? "›" : "‹";
+        collapseBtn.setAttribute("aria-pressed", String(collapsed));
+        collapseBtn.setAttribute(
+          "aria-label",
+          collapsed ? "Tampilkan sidebar" : "Sembunyikan sidebar"
+        );
+        collapseBtn.title = collapsed ? "Tampilkan sidebar" : "Sembunyikan sidebar";
+      };
+
+      const setDrawerOpen = (open) => {
+        shell.classList.toggle("drawer-open", open);
+        syncToggleButtons(open);
+      };
+
+      const setCollapsed = (collapsed, persist = true) => {
+        shell.classList.toggle("sidebar-collapsed", collapsed);
+        syncCollapseButton(collapsed);
+        if (persist) writeStorage(collapsed);
+      };
+
+      // Inisialisasi state awal sidebar di desktop
+      if (readStorage()) {
+        setCollapsed(true, false);
+      }
+
+      collapseBtn?.addEventListener("click", (e) => {
+        e.preventDefault();
+        if (isMobile()) {
+          setDrawerOpen(false);
+        } else {
+          setCollapsed(!shell.classList.contains("sidebar-collapsed"));
+        }
+      });
+
+      document.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-d2-toggle]");
+        if (!btn) return;
+        e.preventDefault();
+
+        if (isMobile()) {
+          setDrawerOpen(!shell.classList.contains("drawer-open"));
+        } else {
+          const nextCollapsed = !shell.classList.contains("sidebar-collapsed");
+          setCollapsed(nextCollapsed);
+          btn.setAttribute("aria-expanded", String(!nextCollapsed));
+        }
+      });
+
+      backdrop?.addEventListener("click", () => setDrawerOpen(false));
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && shell.classList.contains("drawer-open")) {
+          setDrawerOpen(false);
+        }
+      });
+
+      window.addEventListener("resize", () => {
+        if (!isMobile() && shell.classList.contains("drawer-open")) {
+          setDrawerOpen(false);
+        }
+      });
+    })();
+  </script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

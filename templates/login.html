@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block title %}Masuk - Dress II Sewing Performance{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}?v=20261219">
+{% endblock %}
+
+{% block content %}
+<section class="auth-shell" aria-label="Halaman Masuk">
+  <div class="auth-card">
+
+    <!-- LEFT PANEL -->
+    <aside class="auth-visual">
+      <div class="auth-top">
+        <div class="auth-brand">
+          <div class="brand-icon" aria-hidden="true">D2</div>
+          <div>
+            <strong>DRESS II</strong>
+            <small>SEWING PERFORMANCE</small>
+          </div>
+        </div>
+        <span class="auth-badge">CONTROL · 2026</span>
+      </div>
+
+      <div class="visual-content">
+        <span class="visual-label">LIVE PULSE &amp; MONITORING</span>
+        <h2>Pantau output,<br>variance, dan<br>target per line.</h2>
+        <div class="visual-line"></div>
+        <p>
+          Portal akses tim produksi untuk input harian, sinkronisasi workbook Excel,
+          dan pemantauan performa sewing secara terpusat.
+        </p>
+
+        <div class="kpi-preview">
+          <div class="kpi-mini">
+            <span class="kpi-icon" aria-hidden="true">↗</span>
+            <span class="kpi-val">118.093</span>
+            <small>Budget / Bulan</small>
+          </div>
+          <div class="kpi-mini">
+            <span class="kpi-icon" aria-hidden="true">▦</span>
+            <span class="kpi-val">20 Line</span>
+            <small>26 Hari Kerja</small>
+          </div>
+          <div class="kpi-mini">
+            <span class="kpi-icon" aria-hidden="true">◎</span>
+            <span class="kpi-val">8,57</span>
+            <small>pcs / MC Shift</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="visual-bottom">
+        <div class="status-indicator">
+          <span aria-hidden="true"></span>
+          PRODUCTION MONITORING SYSTEM
+        </div>
+        <small>Ungaran Sari Garments · Dress II</small>
+      </div>
+    </aside>
+
+    <!-- RIGHT PANEL -->
+    <div class="auth-panel">
+      <div class="login-heading">
+        <div class="login-icon" aria-hidden="true">🔐</div>
+        <p class="eyebrow">OPERATOR &amp; ADMIN ACCESS</p>
+        <h1>Masuk ke Mode Input</h1>
+        <p class="subcopy">
+          Gunakan email atau ID karyawan dan kata sandi untuk melanjutkan ke halaman input.
+        </p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack" role="status" aria-live="polite">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <form
+        method="post"
+        action="{{ url_for('login', next=request.args.get('next')) }}"
+        class="auth-form"
+        novalidate
+      >
+        <div class="field">
+          <label for="email">Email / ID Karyawan</label>
+          <div class="input-wrap">
+            <span class="input-icon" aria-hidden="true">✉</span>
+            <input
+              id="email"
+              name="email"
+              type="text"
+              placeholder="contoh: spv.dress2@company.com"
+              value="{{ email or '' }}"
+              autocomplete="username"
+              required
+            >
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <label for="password">Kata Sandi</label>
+            <a href="{{ url_for('kontak') }}" class="link-muted">Minta reset akses</a>
+          </div>
+          <div class="password-wrap">
+            <span class="input-icon" aria-hidden="true">▣</span>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              placeholder="Masukkan kata sandi"
+              autocomplete="current-password"
+              required
+            >
+            <button
+              type="button"
+              class="toggle-pass"
+              id="togglePass"
+              aria-label="Tampilkan kata sandi"
+            >Lihat</button>
+          </div>
+        </div>
+
+        <div class="auth-meta-row">
+          <label class="check-row">
+            <input type="checkbox" name="remember" value="1">
+            <span>Pertahankan sesi shift ini</span>
+          </label>
+          <a href="{{ url_for('dashboard') }}" class="link-back">← Kembali ke Dashboard</a>
+        </div>
+
+        <button type="submit" class="btn-primary">
+          <span>Masuk &amp; Lanjutkan</span>
+          <span class="btn-arrow" aria-hidden="true">→</span>
+        </button>
+      </form>
+
+      <div class="login-divider">
+        <span></span>
+        <small>DRESS II SEWING</small>
+        <span></span>
+      </div>
+
+      <div class="support-info">
+        <p>Kendala data Excel atau akses?</p>
+        <a href="{{ url_for('kontak') }}">Hubungi tim IE</a>
+      </div>
+
+      <div class="login-copyright">
+        © 2026 Dress II Sewing Performance
+      </div>
+    </div>
+
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (() => {
+    const btn = document.getElementById("togglePass");
+    const input = document.getElementById("password");
+    if (!btn || !input) return;
+
+    btn.addEventListener("click", () => {
+      const isHidden = input.type === "password";
+      input.type = isHidden ? "text" : "password";
+      btn.textContent = isHidden ? "Sembunyi" : "Lihat";
+      btn.setAttribute("aria-label", isHidden ? "Sembunyikan kata sandi" : "Tampilkan kata sandi");
+    });
+  })();
+</script>
+{% endblock %}

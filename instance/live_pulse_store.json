@@ -1,0 +1,132 @@
+{
+  "schedules": {
+    "NAJJNS|MORNING": {
+      "line_code": "NAJJNS",
+      "buyer_style": "nasan",
+      "daily_plan": 129.0,
+      "work_plan": 900.0,
+      "working_min": 12122,
+      "start_time": "07:00",
+      "shift": "MORNING",
+      "updated_at": "23:01"
+    },
+    "1|MORNING": {
+      "tanggal": "2026-12-21",
+      "line_code": "1",
+      "buyer_style": "LILLY PULITZER",
+      "daily_plan": 293.0,
+      "work_plan": 9.5,
+      "working_min": 540,
+      "start_time": "07:00",
+      "shift": "MORNING",
+      "updated_at": "11:56"
+    },
+    "4|MORNING": {
+      "tanggal": "2026-12-19",
+      "line_code": "4",
+      "buyer_style": "234",
+      "daily_plan": 14.0,
+      "work_plan": 17.0,
+      "working_min": 12,
+      "start_time": "07:00",
+      "shift": "MORNING",
+      "updated_at": "23:11"
+    },
+    "2|MORNING": {
+      "tanggal": "2026-12-21",
+      "line_code": "2",
+      "buyer_style": "LILLY PULITZER",
+      "daily_plan": 300.0,
+      "work_plan": 10.0,
+      "working_min": 600,
+      "start_time": "07:00",
+      "shift": "MORNING",
+      "updated_at": "13:26"
+    },
+    "1|NIGHT": {
+      "tanggal": "2026-12-21",
+      "line_code": "1",
+      "buyer_style": "LILLY PULITZER",
+      "daily_plan": 293.0,
+      "work_plan": 9.5,
+      "working_min": 540,
+      "start_time": "07:00",
+      "shift": "NIGHT",
+      "updated_at": "13:28"
+    }
+  },
+  "hourly": [
+    {
+      "line_code": "NAJJNS",
+      "shift": "MORNING",
+      "jam_ke": 12,
+      "work_plan": 900.0,
+      "actual_pcs": 12133.0,
+      "updated_at": "23:01"
+    },
+    {
+      "tanggal": "2026-12-19",
+      "line_code": "1",
+      "shift": "MORNING",
+      "jam_ke": 10,
+      "work_plan": 19.0,
+      "actual_pcs": 14.0,
+      "updated_at": "23:08"
+    },
+    {
+      "tanggal": "2026-12-19",
+      "line_code": "4",
+      "shift": "MORNING",
+      "jam_ke": 1,
+      "work_plan": 17.0,
+      "actual_pcs": 123.0,
+      "updated_at": "23:11"
+    },
+    {
+      "tanggal": "2026-12-21",
+      "line_code": "1",
+      "shift": "MORNING",
+      "jam_ke": 6,
+      "work_plan": 15.0,
+      "actual_pcs": 10.0,
+      "updated_at": "11:53"
+    },
+    {
+      "tanggal": "2026-12-21",
+      "line_code": "1",
+      "shift": "MORNING",
+      "jam_ke": 1,
+      "work_plan": 9.5,
+      "actual_pcs": 65.0,
+      "updated_at": "11:56"
+    },
+    {
+      "tanggal": "2026-12-02",
+      "line_code": "2",
+      "shift": "MORNING",
+      "jam_ke": 1,
+      "work_plan": 8.5,
+      "actual_pcs": 0.0,
+      "updated_at": "13:22"
+    },
+    {
+      "tanggal": "2026-12-21",
+      "line_code": "2",
+      "shift": "MORNING",
+      "jam_ke": 2,
+      "work_plan": 10.0,
+      "actual_pcs": 70.0,
+      "updated_at": "13:26"
+    },
+    {
+      "tanggal": "2026-12-21",
+      "line_code": "1",
+      "shift": "NIGHT",
+      "jam_ke": 7,
+      "work_plan": 9.5,
+      "actual_pcs": 10.0,
+      "updated_at": "13:28"
+    }
+  ],
+  "updated_at": "13:28"
+}

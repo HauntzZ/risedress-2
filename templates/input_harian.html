@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Excel Harian - Dress II Sewing Performance{% endblock %}
+{% block body_class %}input-page{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/input_harian.css') }}?v=3">
+{% endblock %}
+
+{% block content %}
+<div class="input-wrapper">
+
+    <div class="input-header">
+        <div>
+            <span class="eyebrow">PRODUCTION MANAGEMENT</span>
+            <h1>Upload Data Harian</h1>
+            <p>
+                Upload file Excel (.xlsx) untuk update data produksi.
+                {% if user_email %}
+                    · Mode input: <strong>{{ user_email }}</strong>
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="header-actions">
+            <a href="{{ url_for('dashboard') }}" class="back-btn">← Kembali ke Dashboard</a>
+            <a href="{{ url_for('logout') }}" class="back-btn">Keluar Input</a>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-stack">
+                {% for category, message in messages %}
+                    <div class="flash flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('input_harian') }}" enctype="multipart/form-data" class="production-form">
+
+        <div class="form-heading">
+            <div>
+                <h2>Upload File Produksi</h2>
+                <p>
+                    {% if excel_exists %}
+                        Master Excel terdeteksi. Backup otomatis dibuat sebelum file diperbarui.
+                    {% else %}
+                        Master Excel belum ditemukan. Gunakan mode <strong>Replace Master Workbook</strong>.
+                    {% endif %}
+                </p>
+            </div>
+            <span class="required-note">.xlsx</span>
+        </div>
+
+        <div class="form-section">
+            <h3>Pengaturan Upload</h3>
+            <div class="form-group">
+                <label for="mode">Mode Upload</label>
+                <select id="mode" name="mode">
+                    <option value="merge">Merge ke Sheet Input (INPUT_ACTUAL / JAM / LOADING / PLAN)</option>
+                    <option value="replace_master">Replace Master Workbook (.xlsx lengkap)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h3>File Harian</h3>
+            <label for="excel_file" class="file-dropzone" id="dropzone">
+                <input id="excel_file" name="excel_file" type="file" accept=".xlsx" required>
+                <span class="file-title">Klik atau seret file ke sini</span>
+                <span class="file-hint">Format yang didukung: .xlsx (pastikan file master tidak sedang dibuka di Excel)</span>
+                <span class="file-name" id="fileName"></span>
+            </label>
+        </div>
+
+        <div class="form-footer">
+            <button type="reset" class="reset-btn" id="resetBtn">Reset</button>
+            <button type="submit" class="submit-btn">Upload &amp; Proses Excel</button>
+        </div>
+
+    </form>
+
+</div>
+
+<script>
+    const input = document.getElementById("excel_file");
+    const fileName = document.getElementById("fileName");
+    const dropzone = document.getElementById("dropzone");
+    const resetBtn = document.getElementById("resetBtn");
+
+    input.addEventListener("change", () => {
+        fileName.textContent = input.files.length ? `File dipilih: ${input.files[0].name}` : "";
+    });
+
+    dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropzone.classList.add("is-dragover");
+    });
+
+    dropzone.addEventListener("dragleave", () => {
+        dropzone.classList.remove("is-dragover");
+    });
+
+    dropzone.addEventListener("drop", () => {
+        dropzone.classList.remove("is-dragover");
+    });
+
+    resetBtn.addEventListener("click", () => {
+        fileName.textContent = "";
+    });
+</script>
+{% endblock %}

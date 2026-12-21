@@ -1,0 +1,658 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Dress II Sewing Performance{% endblock %}
+{% block body_class %}dash-page d2-ref-page{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* Sidebar polish (scoped ke layout d2-ref) */
+  .d2-ref-sidebar {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 14px;
+    background: linear-gradient(180deg, #0b2d55 0%, #0d3666 58%, #092445 100%);
+    color: #fff;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+  }
+
+  .d2-ref-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+    padding: 10px 8px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .d2-ref-hanger {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+    margin-bottom: 4px;
+  }
+
+  .d2-ref-brand strong {
+    font-size: 15px;
+    letter-spacing: 0.08em;
+    font-weight: 800;
+  }
+
+  .d2-ref-brand span {
+    font-size: 11px;
+    color: rgba(226, 238, 255, 0.78);
+  }
+
+  .d2-ref-side-close {
+    position: absolute;
+    top: 14px;
+    right: 10px;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background 0.15s ease, transform 0.15s ease;
+  }
+
+  .d2-ref-side-close:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .d2-ref-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .d2-ref-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    color: rgba(235, 243, 255, 0.86);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+  }
+
+  .d2-ref-link span:first-child {
+    width: 20px;
+    text-align: center;
+    font-size: 15px;
+    flex: 0 0 20px;
+  }
+
+  .d2-ref-link:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    transform: translateX(2px);
+  }
+
+  .d2-ref-link.is-active {
+    background: linear-gradient(90deg, rgba(37, 99, 235, 0.42), rgba(37, 99, 235, 0.16));
+    color: #fff;
+    box-shadow: inset 3px 0 0 #60a5fa;
+  }
+
+  .d2-ref-promo {
+    margin-top: auto;
+    padding: 14px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    text-align: center;
+  }
+
+  .d2-ref-shirt {
+    font-size: 22px;
+    margin-bottom: 6px;
+  }
+
+  .d2-ref-promo p {
+    margin: 0 0 10px;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: rgba(226, 238, 255, 0.88);
+  }
+
+  .d2-ref-bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 5px;
+    height: 18px;
+  }
+
+  .d2-ref-bars span {
+    width: 6px;
+    border-radius: 3px;
+    background: #4ade80;
+    opacity: 0.85;
+  }
+
+  .d2-ref-bars span:nth-child(1) { height: 45%; }
+  .d2-ref-bars span:nth-child(2) { height: 75%; }
+  .d2-ref-bars span:nth-child(3) { height: 60%; }
+  .d2-ref-bars span:nth-child(4) { height: 100%; }
+
+  /* Mode collapsed di desktop */
+  .d2-ref-shell.sidebar-collapsed .d2-ref-brand span,
+  .d2-ref-shell.sidebar-collapsed .d2-ref-link span:last-child,
+  .d2-ref-shell.sidebar-collapsed .d2-ref-promo p,
+  .d2-ref-shell.sidebar-collapsed .d2-ref-bars {
+    display: none;
+  }
+
+  .d2-ref-shell.sidebar-collapsed .d2-ref-link {
+    justify-content: center;
+    padding: 10px;
+  }
+
+  /* Hero & clock */
+  .d2-ref-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .d2-ref-hero-right {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+  }
+
+  .d2-clock-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.05);
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .d2-clock-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #16a34a;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+  }
+
+  .d2-clock-digits {
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+
+  .d2-clock-zone {
+    font-size: 0.72rem;
+    font-weight: 700;
+    opacity: 0.7;
+    text-transform: uppercase;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set kpi = kpi | default({}) %}
+{% set weekly = weekly | default([]) %}
+{% set lines = lines | default([]) %}
+
+{% set actual_mtd = (kpi.get('actual_mtd') if kpi.get('actual_mtd') is not none else 59801) | float %}
+{% set plan_mtd = (kpi.get('plan_mtd') if kpi.get('plan_mtd') is not none else 68506) | float %}
+{% set var_mtd = (kpi.get('net_var_mtd') if kpi.get('net_var_mtd') is not none else -8705) | float %}
+{% set ach_raw = (kpi.get('ach_mtd') if kpi.get('ach_mtd') is not none else 0.8729) | float %}
+{% set ach_pct = ach_raw * 100 %}
+{% set prod_mtd = (kpi.get('prod_mtd') if kpi.get('prod_mtd') is not none else 9.06) | float %}
+{% set prod_budget = (kpi.get('prod_budget_mc') if kpi.get('prod_budget_mc') is not none else 8.57) | float %}
+{% set act_day = (kpi.get('act_per_day') if kpi.get('act_per_day') is not none else 4110) | float %}
+{% set plan_day = (kpi.get('plan_per_day') if kpi.get('plan_per_day') is not none else 5178) | float %}
+{% set prod_bulan = (kpi.get('prod_bulan') if kpi.get('prod_bulan') is not none else 118093) | float %}
+{% set mc_plan = (kpi.get('mc_used_bulan') if kpi.get('mc_used_bulan') is not none else 13770) | float %}
+{% set budget_pct = (actual_mtd / prod_bulan * 100) if prod_bulan > 0 else 0 %}
+{% set no_of_line = (kpi.get('no_of_line') if kpi.get('no_of_line') is not none else 20) | int %}
+{% set hari_kerja = (kpi.get('hari_kerja') if kpi.get('hari_kerja') is not none else 26) | int %}
+
+<main class="d2-ref-wrap">
+  <!-- Hero Banner -->
+  <header class="d2-ref-hero">
+    <div class="d2-ref-hero-left">
+      <button type="button" class="d2-ref-burger" data-d2-toggle aria-label="Buka atau sembunyikan menu" aria-expanded="false">☰</button>
+      <div>
+        <p class="dash-eyebrow">Dress II Sewing · Control Center</p>
+        <h1>Daily Output Performance</h1>
+      </div>
+    </div>
+    <div class="d2-ref-hero-right">
+      <div class="d2-clock-pill" aria-label="Jam real-time WIB">
+        <span class="d2-clock-dot" aria-hidden="true"></span>
+        <span id="liveClock" class="d2-clock-digits">--:--:--</span>
+        <span class="d2-clock-zone">WIB</span>
+      </div>
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- 5 KPI Horizontal -->
+  <section class="d2-ref-kpis" aria-label="Ringkasan KPI">
+    <article class="d2-ref-kpi">
+      <div class="ico c-blue" aria-hidden="true">👥</div>
+      <div>
+        <strong>{{ "{:,.0f}".format(actual_mtd).replace(",", ".") }}</strong>
+        <span>Actual MTD</span>
+        <small class="up">vs Plan {{ "{:,.0f}".format(plan_mtd).replace(",", ".") }}</small>
+      </div>
+    </article>
+
+    <article class="d2-ref-kpi">
+      <div class="ico c-green" aria-hidden="true">✓</div>
+      <div>
+        <strong>{{ "{:.1f}%".format(ach_pct) }}</strong>
+        <span>Achievement MTD</span>
+        <small class="up">Actual ÷ Plan MTD</small>
+      </div>
+    </article>
+
+    <article class="d2-ref-kpi">
+      <div class="ico c-orange" aria-hidden="true">◎</div>
+      <div>
+        <strong>{{ "{:.2f}".format(prod_mtd) }}</strong>
+        <span>Productivity MTD</span>
+        <small class="up">Budget {{ "{:.2f}".format(prod_budget) }} pcs/MC</small>
+      </div>
+    </article>
+
+    <article class="d2-ref-kpi">
+      <div class="ico c-red" aria-hidden="true">▲</div>
+      <div>
+        <strong>{{ "{:+,.0f}".format(var_mtd).replace(",", ".") }}</strong>
+        <span>Net Variance MTD</span>
+        <small class="{{ 'down' if var_mtd < 0 else 'up' }}">pcs (Actual – Plan)</small>
+      </div>
+    </article>
+
+    <article class="d2-ref-kpi">
+      <div class="ico c-purple" aria-hidden="true">★</div>
+      <div>
+        <strong>{{ "{:,.0f}".format(act_day).replace(",", ".") }}</strong>
+        <span>Output Terakhir</span>
+        <small class="muted-txt">Plan {{ "{:,.0f}".format(plan_day).replace(",", ".") }} pcs</small>
+      </div>
+    </article>
+  </section>
+
+  <!-- 3 Panel Tengah: Donut, Trend Chart, Weekly Line Start Up -->
+  <section class="d2-ref-grid-3">
+    <article class="d2-ref-card">
+      <div class="d2-ref-card-head">
+        <h2>◔ Achievement Distribution</h2>
+      </div>
+      <div class="d2-ref-donut-row">
+        <div class="d2-ref-donut-box">
+          <canvas id="achDonut"></canvas>
+          <div class="d2-ref-donut-center">
+            <strong>{{ "{:,.0f}".format(actual_mtd).replace(",", ".") }}</strong>
+            <span>Actual MTD</span>
+          </div>
+        </div>
+        <ul class="d2-ref-legend">
+          <li><i style="background:#16a34a"></i>Achieved<b>{{ "{:.1f}%".format(ach_pct) }}</b></li>
+          <li><i style="background:#f59e0b"></i>Gap Plan<b>{{ "{:,.0f}".format((plan_mtd - actual_mtd) | abs).replace(",", ".") }}</b></li>
+          <li><i style="background:#2563eb"></i>Budget Bln<b>{{ "{:,.0f}".format(prod_bulan).replace(",", ".") }}</b></li>
+          <li><i style="background:#9333ea"></i>MC Plan<b>{{ "{:,.0f}".format(mc_plan).replace(",", ".") }}</b></li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="d2-ref-card">
+      <div class="d2-ref-card-head">
+        <h2>📊 Trend Plan vs Actual Harian</h2>
+        <span class="d2-ref-mini-leg">Terinput actual</span>
+      </div>
+      <div class="d2-ref-chart-box">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </article>
+
+    <article class="d2-ref-card" id="weeklyPanel">
+      <div class="d2-ref-card-head">
+        <h2>📈 Weekly Line Start Up</h2>
+        <span class="d2-ref-mini-leg">Basis {{ no_of_line }} line</span>
+      </div>
+      <div class="d2-ref-table-wrap">
+        <table class="d2-ref-table compact">
+          <thead>
+            <tr>
+              <th>Wk</th>
+              <th>Periode</th>
+              <th class="num">Plan</th>
+              <th class="num">SU</th>
+              <th class="num">Run</th>
+              <th class="num">Off</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for w in weekly %}
+            <tr>
+              <td><strong>W{{ w.week }}</strong></td>
+              <td>{{ w.tgl_mulai }} – {{ w.tgl_akhir }}</td>
+              <td class="num">{{ "{:,.0f}".format((w.plan_week or 0) | float).replace(",", ".") }}</td>
+              <td class="num"><span class="tag warn">{{ w.start_up }}</span></td>
+              <td class="num"><span class="tag ok">{{ w.running }}</span></td>
+              <td class="num"><span class="tag off">{{ w.off }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td><strong>W1</strong></td><td>01 – 05 Des</td><td class="num">18.312</td><td class="num"><span class="tag warn">7</span></td><td class="num"><span class="tag ok">8</span></td><td class="num"><span class="tag off">5</span></td></tr>
+            <tr><td><strong>W2</strong></td><td>07 – 12 Des</td><td class="num">29.758</td><td class="num"><span class="tag warn">2</span></td><td class="num"><span class="tag ok">14</span></td><td class="num"><span class="tag off">4</span></td></tr>
+            <tr><td><strong>W3</strong></td><td>14 – 19 Des</td><td class="num">29.632</td><td class="num"><span class="tag warn">2</span></td><td class="num"><span class="tag ok">14</span></td><td class="num"><span class="tag off">4</span></td></tr>
+            <tr><td><strong>W4</strong></td><td>21 – 31 Des</td><td class="num">40.391</td><td class="num"><span class="tag warn">11</span></td><td class="num"><span class="tag ok">5</span></td><td class="num"><span class="tag off">4</span></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <!-- Matrix Performa Line & Chief -->
+  <section class="d2-ref-card d2-ref-matrix">
+    <div class="d2-ref-matrix-bar">
+      <h2>🎛️ Performa Line &amp; Chief (MTD)</h2>
+      <div class="d2-ref-controls">
+        <input type="search" id="lineSearch" placeholder="🔍 Cari line / chief..." aria-label="Cari line atau chief">
+        <select id="chiefFilter" aria-label="Filter Chief">
+          <option value="ALL">Semua Chief</option>
+          {% set seen_chiefs = [] %}
+          {% for row in lines %}
+            {% if row.chief and row.chief not in seen_chiefs %}
+              {% set _ = seen_chiefs.append(row.chief) %}
+              <option value="{{ row.chief }}">{{ row.chief }}</option>
+            {% endif %}
+          {% endfor %}
+          {% if not seen_chiefs %}
+            <option value="B. Anna">B. Anna</option>
+            <option value="B. Sri Mul">B. Sri Mul</option>
+            <option value="B. Binti">B. Binti</option>
+            <option value="B. Lamsiyah">B. Lamsiyah</option>
+          {% endif %}
+        </select>
+      </div>
+    </div>
+
+    <div class="d2-ref-table-wrap">
+      <table class="d2-ref-table matrix" id="lineTable">
+        <thead>
+          <tr>
+            <th>Line</th>
+            <th>Chief</th>
+            <th class="num">MP</th>
+            <th class="num">Plan MTD</th>
+            <th class="num">Actual MTD</th>
+            <th class="num">Variance</th>
+            <th class="num">Ach %</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in lines %}
+          {% set plan_r = (row.plan_mtd or 0) | float %}
+          {% set act_r = (row.actual_mtd or 0) | float %}
+          {% set var_r = act_r - plan_r %}
+          {% set ach_r = (act_r / plan_r) * 100 if plan_r > 0 else 0 %}
+          <tr data-chief="{{ row.chief }}" data-line="{{ row.line }}">
+            <td><strong>{{ row.line }}</strong></td>
+            <td>{{ row.chief }}</td>
+            <td class="num">{{ row.mp }}</td>
+            <td class="num hm-blue">{{ "{:,.0f}".format(plan_r).replace(",", ".") }}</td>
+            <td class="num {{ 'hm-green' if ach_r >= 100 else ('hm-yellow' if ach_r >= 90 else 'hm-red') }}">
+              {{ "{:,.0f}".format(act_r).replace(",", ".") }}
+            </td>
+            <td class="num {{ 'hm-red' if var_r < 0 else 'hm-green' }}">{{ "{:+,.0f}".format(var_r).replace(",", ".") }}</td>
+            <td class="num hm-amber"><strong>{{ "{:.1f}%".format(ach_r) }}</strong></td>
+            <td><span class="st {{ 'ok' if ach_r >= 100 else 'warn' }}">{{ 'Qualified' if ach_r >= 100 else 'Need Action' }}</span></td>
+          </tr>
+          {% else %}
+          <tr data-chief="B. Anna" data-line="1">
+            <td><strong>1</strong></td><td>B. Anna</td><td class="num">55</td>
+            <td class="num hm-blue">4.168</td><td class="num hm-red">3.071</td><td class="num hm-red">-1.097</td>
+            <td class="num hm-amber"><strong>73.7%</strong></td><td><span class="st warn">Need Action</span></td>
+          </tr>
+          <tr data-chief="B. Anna" data-line="2">
+            <td><strong>2</strong></td><td>B. Anna</td><td class="num">25</td>
+            <td class="num hm-blue">5.646</td><td class="num hm-red">3.751</td><td class="num hm-red">-1.895</td>
+            <td class="num hm-amber"><strong>66.4%</strong></td><td><span class="st warn">Need Action</span></td>
+          </tr>
+          <tr data-chief="B. Sri Mul" data-line="4B">
+            <td><strong>4B</strong></td><td>B. Sri Mul</td><td class="num">25</td>
+            <td class="num hm-blue">4.270</td><td class="num hm-yellow">4.262</td><td class="num hm-yellow">-8</td>
+            <td class="num hm-amber"><strong>99.8%</strong></td><td><span class="st ok">Qualified</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3 Panel Bawah -->
+  <section class="d2-ref-grid-3 mt-14">
+    <article class="d2-ref-card">
+      <div class="d2-ref-card-head"><h2>🏅 Top Achievement Line</h2></div>
+      <div class="d2-ref-ranks" id="topRanks">
+        {% if lines %}
+          {% for row in lines[:5] %}
+            {% set p = (row.plan_mtd or 0) | float %}
+            {% set a = (row.actual_mtd or 0) | float %}
+            {% set pct = (a / p * 100) if p > 0 else 0 %}
+            <div class="rk" data-pct="{{ [pct, 100] | min | round(1) }}">
+              <span>Line {{ row.line }}</span>
+              <i><b></b></i>
+              <strong>{{ "{:.0f}%".format(pct) }}</strong>
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="rk" data-pct="99.8"><span>Line 4B</span><i><b></b></i><strong>100%</strong></div>
+          <div class="rk" data-pct="73.7"><span>Line 1</span><i><b></b></i><strong>74%</strong></div>
+          <div class="rk" data-pct="66.4"><span>Line 2</span><i><b></b></i><strong>66%</strong></div>
+        {% endif %}
+      </div>
+    </article>
+
+    <article class="d2-ref-card">
+      <div class="d2-ref-card-head"><h2>🎯 Budget Progress</h2></div>
+      <div class="d2-ref-ring-wrap">
+        <div class="d2-ref-ring">{{ "{:.0f}%".format(budget_pct) }}</div>
+        <small>{{ "{:,.0f}".format(actual_mtd).replace(",", ".") }} / {{ "{:,.0f}".format(prod_bulan).replace(",", ".") }} pcs</small>
+      </div>
+    </article>
+
+    <article class="d2-ref-card">
+      <div class="d2-ref-card-head"><h2>📋 Key Insights &amp; Alerts</h2></div>
+      <div class="d2-ref-alerts">
+        <div class="al warn">
+          <span>▲</span>
+          <p>Variance MTD <b>{{ "{:+,.0f}".format(var_mtd).replace(",", ".") }} pcs</b> pada line di bawah target.</p>
+          <a href="{{ url_for('dashboard') }}#lineTable">Take Action</a>
+        </div>
+        <div class="al info">
+          <span>ⓘ</span>
+          <p>Productivity <b>{{ "{:.2f}".format(prod_mtd) }} pcs/MC</b> (budget {{ "{:.2f}".format(prod_budget) }}).</p>
+          <a href="{{ url_for('dashboard') }}">Monitor</a>
+        </div>
+      </div>
+    </article>
+  </section>
+</main>
+
+<!-- FAB Cepat (Input & Admin Live Pulse via Login, Export & Refresh) -->
+<div class="fab-dial" id="fabDial">
+  <div class="fab-menu" id="fabMenu" role="menu" aria-hidden="true">
+    <a class="fab-item" role="menuitem" href="{{ url_for('login', next=url_for('admin_live_pulse')) }}">
+      <span class="fab-label">Admin Live Pulse</span>
+      <span class="fab-mini" aria-hidden="true">⚡</span>
+    </a>
+    <a class="fab-item" role="menuitem" href="{{ url_for('login', next=url_for('input_harian')) }}">
+      <span class="fab-label">Input</span>
+      <span class="fab-mini" aria-hidden="true">+</span>
+    </a>
+    <a class="fab-item" role="menuitem" href="{{ url_for('dashboard') }}">
+      <span class="fab-label">Refresh</span>
+      <span class="fab-mini" aria-hidden="true">↻</span>
+    </a>
+  </div>
+  <button
+    type="button"
+    class="fab-trigger {{ 'is-active' if session.get('user_email') else '' }}"
+    id="fabTrigger"
+    aria-label="Buka menu cepat"
+    aria-expanded="false"
+    aria-controls="fabMenu"
+  >•••</button>
+</div>
+
+<script id="trend-data" type="application/json">{{ trend | default([]) | tojson }}</script>
+<script id="donut-data" type="application/json">{{ [ach_pct | round(1), (100 - ach_pct) | round(1)] | tojson }}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  (() => {
+    // Jam real-time (WIB)
+    const clockEl = document.getElementById("liveClock");
+    const clockFmt = new Intl.DateTimeFormat("id-ID", {
+      timeZone: "Asia/Jakarta",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    });
+    const tickClock = () => {
+      if (!clockEl) return;
+      clockEl.textContent = clockFmt.format(new Date()).replaceAll(".", ":");
+    };
+    tickClock();
+    setInterval(tickClock, 1000);
+
+    document.querySelectorAll("#topRanks .rk").forEach((el) => {
+      const bar = el.querySelector("i b");
+      const pct = Math.max(0, Math.min(100, parseFloat(el.dataset.pct || "0") || 0));
+      if (bar) bar.style.width = `${pct}%`;
+    });
+
+    const fabDial = document.getElementById("fabDial");
+    const fabTrigger = document.getElementById("fabTrigger");
+    const fabMenu = document.getElementById("fabMenu");
+    if (fabDial && fabTrigger && fabMenu) {
+      const setOpen = (open) => {
+        fabDial.classList.toggle("is-open", open);
+        fabTrigger.setAttribute("aria-expanded", String(open));
+        fabMenu.setAttribute("aria-hidden", String(!open));
+      };
+      fabTrigger.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setOpen(!fabDial.classList.contains("is-open"));
+      });
+      document.addEventListener("click", (e) => {
+        if (!fabDial.contains(e.target)) setOpen(false);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") setOpen(false);
+      });
+    }
+
+    const chiefSel = document.getElementById("chiefFilter");
+    const searchInp = document.getElementById("lineSearch");
+    const rows = document.querySelectorAll("#lineTable tbody tr");
+    const applyFilter = () => {
+      const c = chiefSel?.value || "ALL";
+      const q = (searchInp?.value || "").trim().toLowerCase();
+      rows.forEach((tr) => {
+        const okC = c === "ALL" || tr.dataset.chief === c;
+        const okQ = !q || (tr.dataset.line || "").toLowerCase().includes(q) || (tr.dataset.chief || "").toLowerCase().includes(q);
+        tr.style.display = (okC && okQ) ? "" : "none";
+      });
+    };
+    chiefSel?.addEventListener("change", applyFilter);
+    searchInp?.addEventListener("input", applyFilter);
+
+    if (typeof Chart === "undefined") return;
+
+    const donutEl = document.getElementById("achDonut");
+    if (donutEl) {
+      let s = [87.3, 12.7];
+      try {
+        const p = JSON.parse(document.getElementById("donut-data")?.textContent || "[]");
+        if (Array.isArray(p) && p.length === 2) {
+          const ok = Math.min(100, Math.max(0, +p[0] || 0));
+          s = [ok, Math.max(0, 100 - ok)];
+        }
+      } catch (_) {}
+      new Chart(donutEl, {
+        type: "doughnut",
+        data: {
+          labels: ["Achieved", "Gap"],
+          datasets: [{ data: s, backgroundColor: ["#16a34a", "#e2e8f0"], borderWidth: 0 }]
+        },
+        options: { cutout: "74%", maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    const trendEl = document.getElementById("trendChart");
+    if (!trendEl) return;
+    let trend = [];
+    try { trend = JSON.parse(document.getElementById("trend-data")?.textContent || "[]"); } catch (_) {}
+
+    const fbLabels = ["Tgl 1","Tgl 2","Tgl 3","Tgl 4","Tgl 5","Tgl 7","Tgl 8","Tgl 9","Tgl 10","Tgl 11","Tgl 12"];
+    const fbAct = [3460,3288,3007,2988,3126,3536,4175,4535,4913,4865,4084];
+    const fbPlan = [3000,3200,4046,3932,4134,4364,4855,5105,5256,5274,4904];
+    const has = Array.isArray(trend) && trend.length > 0;
+
+    new Chart(trendEl, {
+      type: "bar",
+      data: {
+        labels: has ? trend.map((d) => `Tgl ${d.tgl}`) : fbLabels,
+        datasets: [
+          { label: "Actual", data: has ? trend.map((d) => d.actual ?? 0) : fbAct, backgroundColor: "#2563eb", borderRadius: 4 },
+          { label: "Plan", data: has ? trend.map((d) => d.plan ?? 0) : fbPlan, type: "line", borderColor: "#ea580c", borderDash: [4, 4], pointRadius: 2, tension: 0.25 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { grid: { display: false } } }
+      }
+    });
+  })();
+</script>
+{% endblock %}
