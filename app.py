@@ -716,6 +716,43 @@ def input_harian():
     data = load_excel_dashboard()
 
     if request.method == "POST":
+        if request.form.get("input_method") == "manual":
+            try:
+                production_date = datetime.strptime(
+                    request.form.get("manual_date", "").strip(), "%Y-%m-%d"
+                ).date()
+                line_code = request.form.get("manual_line", "").strip().upper()
+                plan_pcs = float(request.form.get("manual_plan", "").strip().replace(",", "."))
+                actual_pcs = float(request.form.get("manual_actual", "").strip().replace(",", "."))
+                valid_lines = {str(x.get("line", "")).strip().upper() for x in data.get("lines", [])}
+                if line_code not in valid_lines:
+                    raise ValueError("Line tidak valid.")
+                if not math.isfinite(plan_pcs) or not math.isfinite(actual_pcs) or plan_pcs < 0 or actual_pcs < 0:
+                    raise ValueError("Plan dan Actual harus berupa angka valid dan tidak boleh negatif.")
+                user_id = session.get("user_id")
+                if not user_id:
+                    raise RuntimeError("Sesi login tidak valid. Silakan login ulang.")
+                _supabase_rest(
+                    "daily_output_manual_inputs",
+                    method="POST",
+                    query="on_conflict=production_date,line_code",
+                    payload={
+                        "production_date": production_date.isoformat(),
+                        "line_code": line_code,
+                        "plan_pcs": plan_pcs,
+                        "actual_pcs": actual_pcs,
+                        "created_by": user_id,
+                    },
+                    prefer="resolution=merge-duplicates,return=minimal",
+                )
+                flash(f"Input manual Line {line_code} tanggal {production_date:%d-%m-%Y} berhasil disimpan.", "success")
+            except ValueError as exc:
+                flash(str(exc) or "Tanggal, Plan, atau Actual tidak valid.", "error")
+            except Exception as exc:
+                app.logger.exception("Manual daily output save failed")
+                flash(f"Gagal menyimpan input manual: {exc}", "error")
+            return redirect(url_for("input_harian"))
+
         tanggal = request.form.get("tanggal", "").strip()
         jenis = request.form.get("jenis", "ACTUAL").strip().upper()
         line = request.form.get("line", "").strip()
@@ -745,6 +782,12 @@ def input_harian():
         flash(f"Draft {jenis} Line {line} ({tanggal}): {nilai:g} tersimpan.", "success")
         return redirect(url_for("input_harian"))
 
+    try:
+        manual_rows = load_manual_output_inputs()
+    except Exception:
+        app.logger.exception("Unable to load manual daily output rows")
+        manual_rows = []
+
     return render_template(
         "input_harian.html",
         user_email=session.get("user_email"),
@@ -755,7 +798,6 @@ def input_harian():
         excel_exists=os.path.exists(EXCEL_PATH),
         excel_last_updated=_get_excel_updated_at(),
     )
-
 
 @app.route("/admin/live-pulse", methods=["GET", "POST"])
 @role_required("admin")
