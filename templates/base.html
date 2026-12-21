@@ -56,6 +56,15 @@
           <span aria-hidden="true">🚚</span>
           <span>Weekly Shipment</span>
         </a>
+
+        <a
+          class="d2-ref-link {{ 'is-active' if ep == 'admin_finishing' else '' }}"
+          href="{{ url_for('admin_finishing_login') }}"
+          {% if ep == 'admin_finishing' %}aria-current="page"{% endif %}
+        >
+          <span aria-hidden="true">🔐</span>
+          <span>Admin Finishing</span>
+        </a>
       </nav>
 
       <div class="d2-ref-promo">
