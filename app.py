@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 from functools import wraps
 import json
+import math
 import os
 from urllib.parse import quote, urljoin, urlparse
 import urllib.error
@@ -748,7 +749,7 @@ def input_harian():
         "input_harian.html",
         user_email=session.get("user_email"),
         lines=data.get("lines", []),
-        drafts=session.get("input_drafts", []),\n        manual_rows=manual_rows,
+        drafts=session.get("input_drafts", []),\n        manual_rows=manual_rows,\n        today_date=datetime.now(WIB).strftime("%Y-%m-%d"),
         excel_exists=os.path.exists(EXCEL_PATH),
         excel_last_updated=_get_excel_updated_at(),
     )
