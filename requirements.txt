@@ -1,7 +1,3 @@
-@"
-Flask
+﻿Flask
 openpyxl
 Werkzeug
-"@ | Set-Content -Path .\requirements.txt -Encoding UTF8
-
-pip install -r requirements.txt
