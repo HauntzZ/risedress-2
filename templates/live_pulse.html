@@ -567,46 +567,49 @@
       const body = document.getElementById("lineCardsBody");
       if (!body) return;
 
-      // Nilai kumulatif terakhir (jam_ke tertinggi) per line|shift
-      const latestByKey = new Map();
-      const bestJamByKey = new Map();
+      // Gunakan satu nilai kumulatif terbaru per line, bukan menjumlahkan shift.
+      // Jika jam sama, record yang paling baru diutamakan.
+      const latestByLine = new Map();
       if (Array.isArray(hourlyArr)) {
         hourlyArr.forEach((h) => {
           const code = String(h.line_code || "").trim().toUpperCase();
-          const shift = String(h.shift || "").trim().toUpperCase();
           if (!code) return;
-          const key = `${code}|${shift}`;
-          const jk = Number(h.jam_ke || 0);
-          const val = Number(h.actual_pcs || 0);
-          if (!bestJamByKey.has(key) || jk >= bestJamByKey.get(key)) {
-            bestJamByKey.set(key, jk);
-            latestByKey.set(key, val);
+          const candidate = {
+            jam: Number(h.jam_ke || 0),
+            updated: String(h.updated_at || ""),
+            actual: Number(h.actual_pcs || 0),
+          };
+          const prev = latestByLine.get(code);
+          if (!prev || candidate.jam > prev.jam ||
+              (candidate.jam === prev.jam && candidate.updated > prev.updated)) {
+            latestByLine.set(code, candidate);
           }
         });
       }
 
       const actualByLine = new Map();
-      latestByKey.forEach((val, key) => {
-        const code = key.split("|", 1)[0];
-        actualByLine.set(code, (actualByLine.get(code) || 0) + val);
-      });
+      latestByLine.forEach((item, code) => actualByLine.set(code, item.actual));
 
+      // Ambil satu daily plan positif terbaru per line; jangan menjumlahkan Morning + Night.
       const dbByLine = new Map();
       if (Array.isArray(schedules)) {
         schedules.forEach((s) => {
           const code = String(s.line_code || "").trim().toUpperCase();
           if (!code) return;
-          const prev = dbByLine.get(code) || {
+          const candidate = {
             line: code,
             chief: s.buyer_style || s.shift || "-",
-            plan: 0,
-            actual: 0,
+            plan: Number(s.daily_plan || 0),
+            updated: String(s.updated_at || ""),
+            actual: actualByLine.has(code) ? actualByLine.get(code) : 0,
             hasData: true,
           };
-          prev.plan += Number(s.daily_plan || 0);
-          prev.actual = actualByLine.has(code) ? actualByLine.get(code) : 0;
-          prev.chief = s.buyer_style || prev.chief;
-          dbByLine.set(code, prev);
+          const prev = dbByLine.get(code);
+          if (!prev ||
+              (candidate.plan > 0 && prev.plan <= 0) ||
+              ((candidate.plan > 0) === (prev.plan > 0) && candidate.updated > prev.updated)) {
+            dbByLine.set(code, candidate);
+          }
         });
       }
 
