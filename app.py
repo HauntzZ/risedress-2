@@ -917,7 +917,21 @@ def live_pulse():
 
 @app.route("/weekly-shipment")
 def weekly_shipment():
-    return render_template("weekly_shipment.html")
+    return render_template("weekly_shipment.html", can_edit=False, start_input=False)
+
+
+@app.route("/admin-finishing-login")
+def admin_finishing_login():
+    if session.get("user_email") and session.get("user_role") == "admin":
+        return redirect(url_for("admin_finishing"))
+    session.clear()
+    return redirect(url_for("login", next=url_for("admin_finishing")))
+
+
+@app.route("/admin-finishing")
+@role_required("admin")
+def admin_finishing():
+    return render_template("weekly_shipment.html", can_edit=True, start_input=True)
 
 
 @app.route("/api/weekly-shipment", methods=["GET"])
@@ -934,24 +948,50 @@ def api_weekly_shipment_get():
 @app.route("/api/weekly-shipment", methods=["POST"])
 @role_required("admin")
 def api_weekly_shipment_save():
-    data = request.get_json(force=True) or {}
-    weeks = data.get("w", [])
-    lim = data.get("lim", [5000, 5000, 4000])
-    upd = str(data.get("upd") or datetime.now(WIB).strftime("%d %b %Y %H:%M"))[:100]
-    rows = []
-    for idx, row in enumerate(weeks, start=1):
-        sew, tra, pol, shp = (row.get(k, [0,0]) for k in ("sew","tra","pol","shp"))
-        rows.append({"week_no":idx,"sew_plan":_num(sew[0] if len(sew)>0 else 0),"sew_actual":_num(sew[1] if len(sew)>1 else 0),
-            "tra_plan":_num(tra[0] if len(tra)>0 else 0),"tra_actual":_num(tra[1] if len(tra)>1 else 0),
-            "pol_plan":_num(pol[0] if len(pol)>0 else 0),"pol_actual":_num(pol[1] if len(pol)>1 else 0),
-            "shp_plan":_num(shp[0] if len(shp)>0 else 0),"shp_actual":_num(shp[1] if len(shp)>1 else 0)})
-    if rows:
-        _supabase_rest("weekly_shipment_data","POST","on_conflict=week_no",rows,"resolution=merge-duplicates,return=minimal")
-    setting = {"id":1,"lim_sew_tra":int(_num(lim[0] if len(lim)>0 else 5000,5000)),
-        "lim_tra_pol":int(_num(lim[1] if len(lim)>1 else 5000,5000)),
-        "lim_pol_shp":int(_num(lim[2] if len(lim)>2 else 4000,4000)),"upd_label":upd}
-    _supabase_rest("weekly_shipment_settings","POST","on_conflict=id",[setting],"resolution=merge-duplicates,return=minimal")
-    return jsonify({"ok":True,"upd":upd})
+    try:
+        data = request.get_json(force=True) or {}
+        weeks = data.get("w")
+        lim = data.get("lim")
+        if not isinstance(weeks, list) or len(weeks) != 5:
+            return jsonify({"ok": False, "error": "Input wajib berisi tepat 5 minggu (W1–W5)."}), 400
+        if not isinstance(lim, list) or len(lim) != 3:
+            return jsonify({"ok": False, "error": "Tiga batas maksimum WIP wajib diisi."}), 400
+
+        def valid_number(value, label):
+            if value is None or str(value).strip() == "":
+                raise ValueError(f"{label} wajib diisi.")
+            number = float(str(value).replace(",", "."))
+            if not math.isfinite(number) or number < 0:
+                raise ValueError(f"{label} harus angka valid dan tidak boleh negatif.")
+            return number
+
+        rows = []
+        for idx, row in enumerate(weeks, start=1):
+            if not isinstance(row, dict):
+                return jsonify({"ok": False, "error": f"Format W{idx} tidak valid."}), 400
+            vals = {}
+            for stage in ("sew", "tra", "pol", "shp"):
+                pair = row.get(stage)
+                if not isinstance(pair, list) or len(pair) != 2:
+                    return jsonify({"ok": False, "error": f"Plan dan Actual {stage.upper()} W{idx} wajib diisi."}), 400
+                vals[f"{stage}_plan"] = valid_number(pair[0], f"{stage.upper()} Plan W{idx}")
+                vals[f"{stage}_actual"] = valid_number(pair[1], f"{stage.upper()} Actual W{idx}")
+            rows.append({"week_no": idx, **vals})
+
+        limits = [valid_number(v, f"Batas WIP {i+1}") for i, v in enumerate(lim)]
+        upd = str(data.get("upd") or datetime.now(WIB).strftime("%d %b %Y %H:%M"))[:100]
+        _supabase_rest("weekly_shipment_data", "POST", "on_conflict=week_no", rows,
+                       "resolution=merge-duplicates,return=minimal")
+        setting = {"id": 1, "lim_sew_tra": int(limits[0]), "lim_tra_pol": int(limits[1]),
+                   "lim_pol_shp": int(limits[2]), "upd_label": upd}
+        _supabase_rest("weekly_shipment_settings", "POST", "on_conflict=id", [setting],
+                       "resolution=merge-duplicates,return=minimal")
+        return jsonify({"ok": True, "upd": upd})
+    except ValueError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    except Exception:
+        app.logger.exception("Weekly shipment manual save failed")
+        return jsonify({"ok": False, "error": "Gagal menyimpan data ke database. Periksa sesi login dan koneksi."}), 500
 
 
 
