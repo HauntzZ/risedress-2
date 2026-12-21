@@ -111,15 +111,28 @@ def _supabase_json_request(url: str, headers: dict, payload: dict | None = None)
         raise RuntimeError("Supabase authentication service is unavailable") from None
 
 
-def _get_supabase_profile_by_username(username: str) -> dict | None:
+def _supabase_login_email(username: str) -> str:
+    # Username-only accounts use a reserved, non-deliverable email alias.
+    # This avoids exposing or requiring a Supabase service-role key at runtime.
+    normalized = username.strip().lower()
+    if not normalized or not all(ch.isalnum() or ch in "._-" for ch in normalized):
+        raise RuntimeError("Invalid username")
+    return f"{normalized}@dress2-login.invalid"
+
+
+def _get_supabase_profile_by_auth_user(user_id: str, access_token: str) -> dict | None:
     supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
-    secret_key = os.environ.get("SUPABASE_SECRET_KEY", "")
-    if not supabase_url or not secret_key:
+    publishable_key = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "")
+    if not supabase_url or not publishable_key:
         raise RuntimeError("Supabase backend configuration is incomplete")
 
-    query = quote(username, safe="")
-    url = f"{supabase_url}/rest/v1/profiles?username=eq.{query}&select=id,email,role&limit=1"
-    result = _supabase_json_request(url, {"apikey": secret_key})
+    query = quote(user_id, safe="")
+    url = f"{supabase_url}/rest/v1/profiles?id=eq.{query}&select=id,email,username,role&limit=1"
+    headers = {
+        "apikey": publishable_key,
+        "Authorization": f"Bearer {access_token}",
+    }
+    result = _supabase_json_request(url, headers)
     return result[0] if isinstance(result, list) and result else None
 
 
@@ -639,11 +652,17 @@ def login():
             return render_template("login.html", username=username, next_url=next_param or "")
 
         try:
-            profile = _get_supabase_profile_by_username(username)
-            if not profile or not profile.get("email"):
-                flash("Username atau kata sandi salah.", "error")
+            login_email = _supabase_login_email(username)
+            auth_user = _verify_supabase_password(login_email, password)
+            access_token = auth_user.get("access_token")
+            auth_identity = auth_user.get("user") or {}
+            if not access_token or not auth_identity.get("id"):
+                raise RuntimeError("Supabase did not return an authenticated user")
+
+            profile = _get_supabase_profile_by_auth_user(auth_identity["id"], access_token)
+            if not profile or not profile.get("username"):
+                flash("Akun belum memiliki profil/username Dress 2. Hubungi Admin IE.", "error")
                 return render_template("login.html", username=username, next_url=next_param or "")
-            auth_user = _verify_supabase_password(profile["email"], password)
         except RuntimeError as exc:
             if "status 400" in str(exc) or "status 401" in str(exc):
                 flash("Username atau kata sandi salah.", "error")
@@ -652,16 +671,12 @@ def login():
                 flash("Layanan login sedang tidak tersedia. Silakan coba kembali.", "error")
             return render_template("login.html", username=username, next_url=next_param or "")
 
-        if not auth_user.get("access_token") or not auth_user.get("user"):
-            flash("Username atau kata sandi salah.", "error")
-            return render_template("login.html", username=username, next_url=next_param or "")
-
         pending_next_url = session.get("next_url")
         session.clear()
         session.permanent = remember
         session["user_id"] = profile["id"]
-        session["username"] = username
-        session["user_email"] = profile["email"]
+        session["username"] = profile["username"]
+        session["user_email"] = profile.get("email", login_email)
         session["user_role"] = profile["role"]
 
         next_url = next_param if _is_safe_url(next_param) else pending_next_url
