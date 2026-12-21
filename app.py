@@ -271,17 +271,21 @@ def get_pulse_data(tanggal: str | None = None) -> dict:
 
 
 def _latest_hourly_by_key(hourly: list[dict]) -> dict[str, float]:
+    # Actual is a cumulative total per line for the whole production date,
+    # not a separate cumulative total to be added for each shift.
     best_jam: dict[str, int] = {}
+    best_updated: dict[str, str] = {}
     latest_val: dict[str, float] = {}
     for h in hourly:
-        key = _norm_key(h.get("line_code"), h.get("shift"))
-        if key == "|":
+        key = str(h.get("line_code") or "").strip().upper()
+        if not key:
             continue
         jk = int(_num(h.get("jam_ke"), 0))
-        val = _num(h.get("actual_pcs"), 0)
-        if key not in best_jam or jk >= best_jam[key]:
+        updated = str(h.get("updated_at") or "")
+        if key not in best_jam or (jk, updated) >= (best_jam[key], best_updated.get(key, "")):
             best_jam[key] = jk
-            latest_val[key] = val
+            best_updated[key] = updated
+            latest_val[key] = _num(h.get("actual_pcs"), 0)
     return latest_val
 
 
@@ -471,36 +475,31 @@ def build_live_pulse_payload(tanggal: str | None = None):
     schedules = store.get("schedules", {})
     hourly = store.get("hourly", [])
 
-    latest_by_key = _latest_hourly_by_key(hourly)
-    actual_by_line = {}
-    for key, val in latest_by_key.items():
-        code = key.split("|", 1)[0]
-        actual_by_line[code] = actual_by_line.get(code, 0.0) + val
+    latest_by_line = _latest_hourly_by_key(hourly)
+    actual_by_line = dict(latest_by_line)
 
-    if schedules:
-        sched_plan = sum(_num(s.get("daily_plan"), 0) for s in schedules.values())
-        kpi["plan_per_day"] = sched_plan
-    else:
-        kpi["plan_per_day"] = 0
-
-    kpi["act_per_day"] = sum(actual_by_line.values())
-
-    by_code = {}
+    # One daily plan per line: use the most recently updated shift record.
+    latest_schedule_by_line = {}
     for s in schedules.values():
         code = str(s.get("line_code") or "").strip().upper()
         if not code:
             continue
-        item = by_code.setdefault(code, {
+        previous = latest_schedule_by_line.get(code)
+        if previous is None or str(s.get("updated_at") or "") >= str(previous.get("updated_at") or ""):
+            latest_schedule_by_line[code] = s
+
+    kpi["plan_per_day"] = sum(_num(s.get("daily_plan"), 0) for s in latest_schedule_by_line.values())
+    kpi["act_per_day"] = sum(actual_by_line.values())
+
+    by_code = {}
+    for code, s in latest_schedule_by_line.items():
+        by_code[code] = {
             "line": code,
             "chief": s.get("buyer_style") or s.get("shift") or "-",
             "supervisor": s.get("buyer_style") or s.get("shift") or "-",
-            "plan_mtd": 0.0,
+            "plan_mtd": _num(s.get("daily_plan"), 0),
             "actual_mtd": actual_by_line.get(code, 0.0),
-        })
-        item["plan_mtd"] += _num(s.get("daily_plan"), 0)
-        if s.get("buyer_style"):
-            item["chief"] = s.get("buyer_style")
-            item["supervisor"] = s.get("buyer_style")
+        }
     lines_from_db = list(by_code.values())
 
     hourly_variance = []
