@@ -30,7 +30,9 @@
 
   <div class="ws-tabs" role="tablist">
     <button type="button" class="ws-tab is-on" id="nD" role="tab" aria-selected="true">Dashboard</button>
+    {% if can_edit %}
     <button type="button" class="ws-tab" id="nI" role="tab" aria-selected="false">Weekly Input</button>
+    {% endif %}
   </div>
 
   <div id="dash">
@@ -63,6 +65,7 @@
     </div>
   </div>
 
+  {% if can_edit %}
   <div id="inp" class="hid">
     <div class="card in">
       <div class="ph">Weekly Input (PCS per week – isi Plan &amp; Actual, tidak boleh negatif)</div>
@@ -71,15 +74,17 @@
         <h4>Standar WIP maksimum (diset IE)</h4>
         <table id="lm" class="ws-limit-table"></table>
         <button type="button" class="bt" id="sv">Simpan &amp; Update</button>
-        <button type="button" class="bt g2" id="rs">Reset data contoh</button>
         <span id="ms" class="ws-msg"></span>
       </div>
     </div>
   </div>
+  {% endif %}
 </main>
 
 <script>
 (() => {
+  const canEdit = {{ 'true' if can_edit else 'false' }};
+  const startInput = {{ 'true' if start_input else 'false' }};
   const clockEl = document.getElementById("liveClock");
   const clockFmt = new Intl.DateTimeFormat("id-ID", {
     timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
@@ -211,7 +216,8 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      if (!res.ok) throw new Error("HTTP " + res.status);
+      const result = await res.json();
+      if (!res.ok || !result.ok) throw new Error(result.error || ("HTTP " + res.status));
       S = payload;
       build();
       render();
@@ -219,13 +225,13 @@
       msgEl.textContent = okText;
     } catch (_) {
       msgEl.style.color = "#dc2626";
-      msgEl.textContent = "Gagal terhubung ke server/database MySQL.";
+      msgEl.textContent = "Gagal menyimpan: " + (_.message || "periksa sesi login dan koneksi database.");
     } finally {
       if (btn) btn.disabled = false;
     }
   }
 
-  $("sv").onclick = () => {
+  if (canEdit) $("sv").onclick = () => {
     let ok = true; const n = structuredClone(S);
     document.querySelectorAll("#inp input[type=number]").forEach((i) => {
       const v = i.value === "" ? NaN : +i.value;
@@ -240,11 +246,6 @@
     saveToDb(n, $("sv"), m, "Tersimpan ke database MySQL – dashboard diperbarui.");
   };
 
-  $("rs").onclick = () => {
-    const defCopy = structuredClone(DEF);
-    saveToDb(defCopy, $("rs"), $("ms"), "Data contoh dikembalikan ke database MySQL.");
-  };
-
   function tab(d) {
     $("dash").classList.toggle("hid", !d);
     $("inp").classList.toggle("hid", d);
@@ -252,20 +253,21 @@
     $("nI").classList.toggle("is-on", !d);
     $("nD").setAttribute("aria-selected", String(d));
     $("nI").setAttribute("aria-selected", String(!d));
-    if (!d) build();
+    if (!d && canEdit) build();
   }
   $("nD").onclick = () => tab(true);
-  $("nI").onclick = () => tab(false);
+  if (canEdit) $("nI").onclick = () => tab(false);
 
   // Render awal + sinkronisasi dari database MySQL
   render();
+  if (canEdit && startInput) tab(false);
   fetch("/api/weekly-shipment", { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null))
     .then((data) => {
       if (data && Array.isArray(data.w) && data.w.length === 5) {
         S = data;
         render();
-        if (!$("inp").classList.contains("hid")) build();
+        if (canEdit && !$("inp").classList.contains("hid")) build();
       }
     })
     .catch(() => {});
