@@ -65,11 +65,19 @@
     <div class="auth-panel">
       <div class="login-heading">
         <div class="login-icon" aria-hidden="true">🔐</div>
+        {% if request.args.get('next') == url_for('admin_finishing') %}
+        <p class="eyebrow">ADMIN FINISHING ACCESS</p>
+        <h1>Masuk Admin Finishing</h1>
+        <p class="subcopy">
+          Gunakan akun Dhio untuk mengelola input manual Weekly Shipment.
+        </p>
+        {% else %}
         <p class="eyebrow">OPERATOR &amp; ADMIN ACCESS</p>
         <h1>Masuk ke Mode Input</h1>
         <p class="subcopy">
           Gunakan username dan kata sandi untuk melanjutkan ke halaman input.
         </p>
+        {% endif %}
       </div>
 
       {% with messages = get_flashed_messages(with_categories=true) %}
