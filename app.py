@@ -3,6 +3,8 @@ from functools import wraps
 import json
 import os
 from urllib.parse import urljoin, urlparse
+from zoneinfo import ZoneInfo
+
 from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
 import openpyxl
 import pymysql
@@ -19,6 +21,7 @@ EXCEL_PATH = os.path.join(
     "Copy of 1. Sewing Performance Desember (update pakai ini).xlsx",
 )
 STORE_PATH = os.path.join(app.instance_path, "live_pulse_store.json")
+WIB = ZoneInfo("Asia/Jakarta")
 
 DB_CONFIG = {
     "host": os.environ.get("MYSQL_HOST", "127.0.0.1"),
@@ -47,11 +50,11 @@ def _norm_key(line_code, shift) -> str:
 def _normalize_date(date_str: str | None) -> str:
     raw = (date_str or "").strip()
     if not raw:
-        return datetime.now().strftime("%Y-%m-%d")
+        return datetime.now(WIB).strftime("%Y-%m-%d")
     try:
         return datetime.strptime(raw[:10], "%Y-%m-%d").strftime("%Y-%m-%d")
     except ValueError:
-        return datetime.now().strftime("%Y-%m-%d")
+        return datetime.now(WIB).strftime("%Y-%m-%d")
 
 
 def _format_date_label(iso_date: str) -> str:
@@ -59,6 +62,28 @@ def _format_date_label(iso_date: str) -> str:
         return datetime.strptime(iso_date, "%Y-%m-%d").strftime("%d %b %Y")
     except ValueError:
         return iso_date
+
+
+def _format_updated_at(raw_val: str | None) -> str:
+    val = str(raw_val or "").strip()
+    if not val:
+        return "-"
+    if len(val) in (5, 8) and val[2] == ":":
+        return f"{val[:5]} WIB"
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S"):
+        try:
+            dt = datetime.strptime(val[:19], fmt).replace(tzinfo=WIB)
+            return dt.strftime("%d %b %Y, %H:%M WIB")
+        except ValueError:
+            continue
+    return val
+
+
+def _get_excel_updated_at() -> str:
+    if not os.path.exists(EXCEL_PATH):
+        return "-"
+    ts = datetime.fromtimestamp(os.path.getmtime(EXCEL_PATH), tz=WIB)
+    return ts.strftime("%d %b %Y, %H:%M WIB")
 
 
 def _is_safe_url(target: str | None) -> bool:
@@ -127,7 +152,8 @@ def _load_pulse_store_by_date(tanggal: str) -> dict:
             schedules[k] = v
 
     hourly = [
-        h for h in (store.get("hourly") or [])
+        h
+        for h in (store.get("hourly") or [])
         if isinstance(h, dict) and str(h.get("tanggal") or "").strip()[:10] == target_date
     ]
 
@@ -540,6 +566,7 @@ def build_live_pulse_payload(tanggal: str | None = None):
             "actual": act_h,
         })
 
+    raw_updated = store.get("updated_at", "")
     return {
         "tanggal": target_date,
         "kpi": kpi,
@@ -548,7 +575,8 @@ def build_live_pulse_payload(tanggal: str | None = None):
         "hourly_variance": hourly_variance,
         "schedules": list(schedules.values()),
         "hourly": hourly,
-        "updated_at": store.get("updated_at", ""),
+        "updated_at": raw_updated,
+        "updated_at_label": _format_updated_at(raw_updated),
     }
 
 
@@ -567,6 +595,7 @@ def dashboard():
         trend=data["trend"],
         chiefs=data["chiefs"],
         lines=data["lines"],
+        excel_updated_at=_get_excel_updated_at(),
     )
 
 
@@ -694,6 +723,8 @@ def input_harian():
         user_email=session.get("user_email"),
         lines=data.get("lines", []),
         drafts=session.get("input_drafts", []),
+        excel_exists=os.path.exists(EXCEL_PATH),
+        excel_last_updated=_get_excel_updated_at(),
     )
 
 
@@ -711,7 +742,7 @@ def admin_live_pulse():
         shift = request.form.get("shift", "MORNING").strip().upper()
         jam_ke = int(_num(request.form.get("jam_ke"), 1))
         actual_pcs = _num(request.form.get("actual_pcs"), 0)
-        now_str = datetime.now().strftime("%H:%M")
+        now_str = datetime.now(WIB).strftime("%Y-%m-%d %H:%M:%S")
 
         if not line_code:
             flash("Nama Line wajib diisi.", "error")
@@ -785,6 +816,7 @@ def admin_live_pulse():
             max_jam_by_line[code] = jk
 
     next_jam_map = {code: jk + 1 for code, jk in max_jam_by_line.items()}
+    raw_updated = store.get("updated_at", "")
 
     return render_template(
         "admin_live_pulse.html",
@@ -795,7 +827,8 @@ def admin_live_pulse():
         hourly_totals=latest_hourly_totals,
         latest_hourly_totals=latest_hourly_totals,
         next_jam_map=next_jam_map,
-        updated_at=store.get("updated_at", ""),
+        updated_at=raw_updated,
+        updated_at_label=_format_updated_at(raw_updated),
     )
 
 
@@ -814,6 +847,8 @@ def api_live_pulse():
         "hourly": payload["hourly"],
         "hourly_variance": payload["hourly_variance"],
         "updated_at": payload["updated_at"],
+        "updated_at_label": payload["updated_at_label"],
+        "excel_updated_at": _get_excel_updated_at(),
     })
 
 
@@ -827,6 +862,9 @@ def live_pulse():
         chiefs=payload["chiefs"],
         lines=payload["lines"],
         hourly_variance=payload["hourly_variance"],
+        updated_at=payload["updated_at"],
+        updated_at_label=payload["updated_at_label"],
+        excel_updated_at=_get_excel_updated_at(),
     )
 
 
@@ -871,45 +909,58 @@ def api_weekly_shipment_get():
 
 @app.route("/api/weekly-shipment", methods=["POST"])
 def api_weekly_shipment_save():
-    data = request.get_json(force=True)
+    data = request.get_json(force=True) or {}
     weeks = data.get("w", [])
     lim = data.get("lim", [5000, 5000, 4000])
-    upd = str(data.get("upd", ""))[:100]
+    upd = str(data.get("upd") or datetime.now(WIB).strftime("%d %b %Y %H:%M"))[:100]
 
     conn = get_db_conn()
     try:
         with conn.cursor() as cur:
             for idx, row in enumerate(weeks, start=1):
+                sew = row.get("sew", [0, 0])
+                tra = row.get("tra", [0, 0])
+                pol = row.get("pol", [0, 0])
+                shp = row.get("shp", [0, 0])
                 cur.execute(
                     """
                     REPLACE INTO weekly_shipment_data
-                      (week_no, sew_plan, sew_actual, tra_plan, tra_actual,
-                       pol_plan, pol_actual, shp_plan, shp_actual)
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                        (week_no, sew_plan, sew_actual, tra_plan, tra_actual, pol_plan, pol_actual, shp_plan, shp_actual)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                     """,
                     (
                         idx,
-                        int(row["sew"][0]), int(row["sew"][1]),
-                        int(row["tra"][0]), int(row["tra"][1]),
-                        int(row["pol"][0]), int(row["pol"][1]),
-                        int(row["shp"][0]), int(row["shp"][1]),
+                        _num(sew[0] if len(sew) > 0 else 0),
+                        _num(sew[1] if len(sew) > 1 else 0),
+                        _num(tra[0] if len(tra) > 0 else 0),
+                        _num(tra[1] if len(tra) > 1 else 0),
+                        _num(pol[0] if len(pol) > 0 else 0),
+                        _num(pol[1] if len(pol) > 1 else 0),
+                        _num(shp[0] if len(shp) > 0 else 0),
+                        _num(shp[1] if len(shp) > 1 else 0),
                     ),
                 )
             cur.execute(
                 """
                 REPLACE INTO weekly_shipment_settings
-                  (id, lim_sew_tra, lim_tra_pol, lim_pol_shp, upd_label)
+                    (id, lim_sew_tra, lim_tra_pol, lim_pol_shp, upd_label)
                 VALUES (1, %s, %s, %s, %s)
                 """,
-                (int(lim[0]), int(lim[1]), int(lim[2]), upd),
+                (
+                    int(_num(lim[0] if len(lim) > 0 else 5000, 5000)),
+                    int(_num(lim[1] if len(lim) > 1 else 5000, 5000)),
+                    int(_num(lim[2] if len(lim) > 2 else 4000, 4000)),
+                    upd,
+                ),
             )
         conn.commit()
+        return jsonify({"ok": True, "upd": upd})
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         conn.close()
 
-    return jsonify({"ok": True})
-
 
 if __name__ == "__main__":
-    debug_mode = os.environ.get("FLASK_DEBUG", "1") == "1"
-    app.run(debug=debug_mode)
+    app.run(debug=True)
