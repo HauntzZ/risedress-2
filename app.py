@@ -467,6 +467,56 @@ def load_excel_dashboard():
         wb.close()
 
 
+def load_manual_output_inputs():
+    """Read manual daily Plan/Actual rows from the isolated test Supabase table."""
+    today = datetime.now(WIB).date()
+    month_start = today.replace(day=1).isoformat()
+    month_end = today.isoformat()
+    return _supabase_rest(
+        "daily_output_manual_inputs",
+        query="select=production_date,line_code,plan_pcs,actual_pcs&production_date=gte." + month_start
+        + "&production_date=lte." + month_end + "&order=production_date.asc,line_code.asc",
+    ) or []
+
+
+def apply_manual_output_inputs(data):
+    rows = load_manual_output_inputs()
+    if not rows:
+        return data
+    lines_by_code = {str(x.get("line", "")).strip().upper(): x for x in data.get("lines", [])}
+    chief_by_line = {}
+    for row in rows:
+        code = str(row.get("line_code") or "").strip().upper()
+        line = lines_by_code.get(code)
+        if not line:
+            continue
+        plan = _num(row.get("plan_pcs"), 0)
+        actual = _num(row.get("actual_pcs"), 0)
+        line["plan_mtd"] = _num(line.get("plan_mtd"), 0) + plan
+        line["actual_mtd"] = _num(line.get("actual_mtd"), 0) + actual
+        line["variance"] = line["actual_mtd"] - line["plan_mtd"]
+        line["ach"] = line["actual_mtd"] / line["plan_mtd"] if line["plan_mtd"] > 0 else 0
+    # Add manual totals to the workbook baseline; preserve all existing non-manual dashboard data.
+    data["kpi"]["plan_mtd"] = _num(data["kpi"].get("plan_mtd"), 0) + sum(_num(x.get("plan_pcs"), 0) for x in rows)
+    data["kpi"]["actual_mtd"] = _num(data["kpi"].get("actual_mtd"), 0) + sum(_num(x.get("actual_pcs"), 0) for x in rows)
+    data["kpi"]["net_var_mtd"] = data["kpi"]["actual_mtd"] - data["kpi"]["plan_mtd"]
+    data["kpi"]["ach_mtd"] = data["kpi"]["actual_mtd"] / data["kpi"]["plan_mtd"] if data["kpi"]["plan_mtd"] > 0 else 0
+    latest_date = max(str(x.get("production_date") or "") for x in rows)
+    latest = [x for x in rows if str(x.get("production_date") or "") == latest_date]
+    data["kpi"]["plan_per_day"] = sum(_num(x.get("plan_pcs"), 0) for x in latest)
+    data["kpi"]["act_per_day"] = sum(_num(x.get("actual_pcs"), 0) for x in latest)
+    trend_day = int(latest_date[-2:]) if latest_date else None
+    if trend_day is not None:
+        existing = next((x for x in data.get("trend", []) if int(x.get("tgl", 0)) == trend_day), None)
+        if existing:
+            existing["plan"] = _num(existing.get("plan"), 0) + data["kpi"]["plan_per_day"]
+            existing["actual"] = _num(existing.get("actual"), 0) + data["kpi"]["act_per_day"]
+        else:
+            data.setdefault("trend", []).append({"tgl": trend_day, "plan": data["kpi"]["plan_per_day"], "actual": data["kpi"]["act_per_day"]})
+            data["trend"].sort(key=lambda x: x.get("tgl", 0))
+    return data
+
+
 def build_live_pulse_payload(tanggal: str | None = None):
     target_date = _normalize_date(tanggal)
     base = load_excel_dashboard()
@@ -698,7 +748,7 @@ def input_harian():
         "input_harian.html",
         user_email=session.get("user_email"),
         lines=data.get("lines", []),
-        drafts=session.get("input_drafts", []),
+        drafts=session.get("input_drafts", []),\n        manual_rows=manual_rows,
         excel_exists=os.path.exists(EXCEL_PATH),
         excel_last_updated=_get_excel_updated_at(),
     )
