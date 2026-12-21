@@ -38,11 +38,23 @@
         {% endif %}
     {% endwith %}
 
+    <form method="POST" action="{{ url_for('input_harian') }}" class="production-form" style="margin-bottom:24px">
+        <input type="hidden" name="input_method" value="manual">
+        <div class="form-heading"><div><h2>Input Manual Harian</h2><p>Masukkan Plan dan Actual per line. Variance dan Achievement dihitung otomatis pada dashboard.</p></div><span class="required-note">MANUAL</span></div>
+        <div class="form-section">
+            <div class="form-group"><label for="manual_date">Tanggal Produksi</label><input id="manual_date" name="manual_date" type="date" value="{{ today_date }}" required></div>
+            <div class="form-group"><label for="manual_line">Line</label><select id="manual_line" name="manual_line" required><option value="">Pilih Line</option>{% for line in lines %}<option value="{{ line.line }}">{{ line.line }}</option>{% endfor %}</select></div>
+            <div class="form-group"><label for="manual_plan">Plan (pcs)</label><input id="manual_plan" name="manual_plan" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Contoh: 300" required></div>
+            <div class="form-group"><label for="manual_actual">Actual (pcs)</label><input id="manual_actual" name="manual_actual" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Contoh: 285" required></div>
+        </div>
+        <div class="form-footer"><button type="submit" class="submit-btn">Simpan Input Manual</button></div>
+    </form>
+
     <form method="POST" action="{{ url_for('input_harian') }}" enctype="multipart/form-data" class="production-form">
 
         <div class="form-heading">
             <div>
-                <h2>Upload File Produksi</h2>
+                <h2>Upload File Produksi (Excel)</h2>
                 <p>
                     {% if excel_exists %}
                         Master Excel terdeteksi. Backup otomatis dibuat sebelum file diperbarui.
