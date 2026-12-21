@@ -111,6 +111,30 @@ def _supabase_json_request(url: str, headers: dict, payload: dict | None = None)
         raise RuntimeError("Supabase authentication service is unavailable") from None
 
 
+def _supabase_rest(table: str, method: str = "GET", query: str = "", payload=None, prefer: str = ""):
+    supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    publishable_key = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "")
+    if not supabase_url or not publishable_key:
+        raise RuntimeError("Supabase backend configuration is incomplete")
+    url = f"{supabase_url}/rest/v1/{table}" + (f"?{query}" if query else "")
+    headers = {"apikey": publishable_key, "Authorization": f"Bearer {session.get('supabase_access_token') or publishable_key}", "Content-Type": "application/json"}
+    if prefer:
+        headers["Prefer"] = prefer
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=15) as response:
+            raw = response.read().decode("utf-8")
+            return json.loads(raw) if raw else None
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:500]
+        app.logger.error("Supabase %s %s failed (%s): %s", method, table, exc.code, detail)
+        raise RuntimeError(f"Supabase database rejected the request ({exc.code})") from None
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+        app.logger.error("Supabase connection failed: %s", exc)
+        raise RuntimeError("Supabase database is unavailable") from None
+
+
 def _supabase_login_email(username: str) -> str:
     # Username-only accounts use a reserved, non-deliverable email alias.
     # This avoids exposing or requiring a Supabase service-role key at runtime.
@@ -201,160 +225,49 @@ def _load_pulse_store_by_date(tanggal: str) -> dict:
     return {"schedules": schedules, "hourly": hourly, "updated_at": updated_at}
 
 
-def _load_pulse_from_db(tanggal: str | None = None) -> dict | None:
+def _load_pulse_from_db(tanggal: str | None = None) -> dict:
     target_date = _normalize_date(tanggal)
-    try:
-        conn = get_db_conn()
-        try:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    SELECT tanggal, line_code, shift, buyer_style, daily_plan, work_plan, working_min, start_time, updated_at
-                    FROM d2_line_schedules
-                    WHERE tanggal = %s
-                    ORDER BY line_code, shift
-                    """,
-                    (target_date,),
-                )
-                sched_rows = cur.fetchall()
-                cur.execute(
-                    """
-                    SELECT
-                        s.tanggal,
-                        s.line_code,
-                        s.shift,
-                        h.jam_ke,
-                        h.work_plan,
-                        h.actual_pcs,
-                        h.updated_at
-                    FROM d2_hourly_outputs h
-                    JOIN d2_line_schedules s ON s.id = h.schedule_id
-                    WHERE s.tanggal = %s
-                    ORDER BY h.id ASC
-                    """,
-                    (target_date,),
-                )
-                hourly_rows = cur.fetchall()
-        finally:
-            conn.close()
-
-        schedules = {}
-        for r in sched_rows:
-            line_code = str(r.get("line_code") or "").strip().upper()
-            shift = str(r.get("shift") or "").strip().upper()
-            item = {
-                "tanggal": str(r.get("tanggal") or "")[:10],
-                "line_code": line_code,
-                "shift": shift,
-                "buyer_style": str(r.get("buyer_style") or ""),
-                "daily_plan": _num(r.get("daily_plan"), 0),
-                "work_plan": _num(r.get("work_plan"), 0),
-                "working_min": int(_num(r.get("working_min"), 0)),
-                "start_time": str(r.get("start_time") or "07:00"),
-                "updated_at": str(r.get("updated_at") or ""),
-            }
-            schedules[_norm_key(line_code, shift)] = item
-
-        hourly = []
-        for h in hourly_rows:
-            hourly.append({
-                "tanggal": str(h.get("tanggal") or "")[:10],
-                "line_code": str(h.get("line_code") or "").strip().upper(),
-                "shift": str(h.get("shift") or "").strip().upper(),
-                "jam_ke": int(_num(h.get("jam_ke"), 1)),
-                "work_plan": _num(h.get("work_plan"), 0),
-                "actual_pcs": _num(h.get("actual_pcs"), 0),
-                "updated_at": str(h.get("updated_at") or ""),
-            })
-
-        updated_at = ""
-        if hourly:
-            updated_at = hourly[-1].get("updated_at", "")
-        elif schedules:
-            updated_at = list(schedules.values())[-1].get("updated_at", "")
-
-        return {"schedules": schedules, "hourly": hourly, "updated_at": updated_at}
-    except pymysql.MySQLError as exc:
-        app.logger.warning("MySQL load pulse failed: %s", exc)
-        return None
+    sched_rows = _supabase_rest("d2_line_schedules", query="select=id,tanggal,line_code,shift,buyer_style,daily_plan,work_plan,working_min,start_time,updated_at&tanggal=eq." + target_date + "&order=line_code.asc,shift.asc") or []
+    hourly_rows = _supabase_rest("d2_hourly_outputs", query="select=id,jam_ke,work_plan,actual_pcs,updated_at,schedule:d2_line_schedules!inner(tanggal,line_code,shift)&schedule.tanggal=eq." + target_date + "&order=id.asc") or []
+    schedules = {}
+    for r in sched_rows:
+        line_code = str(r.get("line_code") or "").strip().upper()
+        shift = str(r.get("shift") or "").strip().upper()
+        schedules[_norm_key(line_code, shift)] = {
+            "tanggal": str(r.get("tanggal") or "")[:10], "line_code": line_code, "shift": shift,
+            "buyer_style": str(r.get("buyer_style") or ""), "daily_plan": _num(r.get("daily_plan"), 0),
+            "work_plan": _num(r.get("work_plan"), 0), "working_min": int(_num(r.get("working_min"), 0)),
+            "start_time": str(r.get("start_time") or "07:00"), "updated_at": str(r.get("updated_at") or ""),
+        }
+    hourly = []
+    for h in hourly_rows:
+        s = h.get("schedule") or {}
+        hourly.append({"tanggal": str(s.get("tanggal") or "")[:10], "line_code": str(s.get("line_code") or "").upper(),
+            "shift": str(s.get("shift") or "").upper(), "jam_ke": int(_num(h.get("jam_ke"), 1)),
+            "work_plan": _num(h.get("work_plan"), 0), "actual_pcs": _num(h.get("actual_pcs"), 0),
+            "updated_at": str(h.get("updated_at") or "")})
+    updated_at = hourly[-1]["updated_at"] if hourly else (list(schedules.values())[-1].get("updated_at", "") if schedules else "")
+    return {"schedules": schedules, "hourly": hourly, "updated_at": updated_at}
 
 
 def _save_pulse_to_db(schedule: dict, hourly_entry: dict) -> bool:
     try:
-        conn = get_db_conn()
-        try:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    INSERT INTO d2_line_schedules
-                        (tanggal, line_code, shift, buyer_style, daily_plan, work_plan, working_min, start_time, updated_at)
-                    VALUES
-                        (%(tanggal)s, %(line_code)s, %(shift)s, %(buyer_style)s, %(daily_plan)s, %(work_plan)s, %(working_min)s, %(start_time)s, %(updated_at)s)
-                    ON DUPLICATE KEY UPDATE
-                        id = LAST_INSERT_ID(id),
-                        buyer_style = VALUES(buyer_style),
-                        daily_plan = VALUES(daily_plan),
-                        work_plan = VALUES(work_plan),
-                        working_min = VALUES(working_min),
-                        start_time = VALUES(start_time),
-                        updated_at = VALUES(updated_at)
-                    """,
-                    schedule,
-                )
-                schedule_id = cur.lastrowid
-                if not schedule_id:
-                    cur.execute(
-                        """
-                        SELECT id FROM d2_line_schedules
-                        WHERE tanggal = %s AND line_code = %s AND shift = %s
-                        LIMIT 1
-                        """,
-                        (schedule["tanggal"], schedule["line_code"], schedule["shift"]),
-                    )
-                    row = cur.fetchone()
-                    schedule_id = row["id"] if row else None
-
-                if not schedule_id:
-                    raise pymysql.MySQLError("Gagal mendapatkan schedule_id dari d2_line_schedules")
-
-                payload_hourly = {
-                    "schedule_id": schedule_id,
-                    "jam_ke": hourly_entry["jam_ke"],
-                    "work_plan": hourly_entry["work_plan"],
-                    "actual_pcs": hourly_entry["actual_pcs"],
-                    "updated_at": hourly_entry["updated_at"],
-                }
-                cur.execute(
-                    """
-                    INSERT INTO d2_hourly_outputs
-                        (schedule_id, jam_ke, work_plan, actual_pcs, updated_at)
-                    VALUES
-                        (%(schedule_id)s, %(jam_ke)s, %(work_plan)s, %(actual_pcs)s, %(updated_at)s)
-                    ON DUPLICATE KEY UPDATE
-                        work_plan = VALUES(work_plan),
-                        actual_pcs = VALUES(actual_pcs),
-                        updated_at = VALUES(updated_at)
-                    """,
-                    payload_hourly,
-                )
-            conn.commit()
-            return True
-        except Exception:
-            conn.rollback()
-            raise
-        finally:
-            conn.close()
-    except pymysql.MySQLError as exc:
-        app.logger.warning("MySQL save pulse failed: %s", exc)
+        schedule_payload = {k: schedule.get(k) for k in ("tanggal","line_code","shift","buyer_style","daily_plan","work_plan","working_min","start_time","updated_at")}
+        saved = _supabase_rest("d2_line_schedules", "POST", "on_conflict=tanggal,line_code,shift", [schedule_payload], "resolution=merge-duplicates,return=representation")
+        if not saved:
+            raise RuntimeError("Schedule upsert returned no row")
+        schedule_id = saved[0]["id"]
+        hourly_payload = {"schedule_id": schedule_id, "jam_ke": hourly_entry["jam_ke"], "work_plan": hourly_entry["work_plan"], "actual_pcs": hourly_entry["actual_pcs"], "updated_at": hourly_entry["updated_at"]}
+        _supabase_rest("d2_hourly_outputs", "POST", "on_conflict=schedule_id,jam_ke", [hourly_payload], "resolution=merge-duplicates,return=minimal")
+        return True
+    except Exception as exc:
+        app.logger.exception("Supabase save pulse failed: %s", exc)
         return False
 
 
 def get_pulse_data(tanggal: str | None = None) -> dict:
     target_date = _normalize_date(tanggal)
-    db_data = _load_pulse_from_db(target_date)
-    if db_data is not None:
-        return db_data
-    return _load_pulse_store_by_date(target_date)
+    return _load_pulse_from_db(target_date)
 
 
 def _latest_hourly_by_key(hourly: list[dict]) -> dict[str, float]:
@@ -677,6 +590,7 @@ def login():
         session["username"] = profile["username"]
         session["user_email"] = profile.get("email", login_email)
         session["user_role"] = profile["role"]
+        session["supabase_access_token"] = access_token
 
         next_url = next_param if _is_safe_url(next_param) else pending_next_url
         session.pop("next_url", None)
@@ -695,6 +609,7 @@ def logout():
     session.pop("user_role", None)
     session.pop("user_id", None)
     session.pop("username", None)
+    session.pop("supabase_access_token", None)
     session.permanent = False
     flash("Sesi input telah ditutup.", "success")
     return redirect(url_for("dashboard"))
@@ -852,9 +767,9 @@ def admin_live_pulse():
         _save_pulse_store(json_store)
 
         if saved_db:
-            flash(f"Data Line {line_code} ({tanggal_str}, {shift}, Jam {jam_ke}) tersimpan ke MySQL.", "success")
+            flash(f"Data Line {line_code} ({tanggal_str}, {shift}, Jam {jam_ke}) berhasil disimpan ke Supabase.", "success")
         else:
-            flash(f"MySQL gagal menyimpan; cek log terminal. Data Line {line_code} disimpan ke cadangan JSON.", "error")
+            flash("Gagal menyimpan ke Supabase. Data tidak disimpan; periksa koneksi dan izin akun.", "error")
         return redirect(url_for("admin_live_pulse", date=tanggal_str))
 
     selected_date = _normalize_date(request.args.get("date"))
@@ -931,89 +846,38 @@ def weekly_shipment():
 
 @app.route("/api/weekly-shipment", methods=["GET"])
 def api_weekly_shipment_get():
-    conn = get_db_conn()
-    try:
-        with conn.cursor() as cur:
-            cur.execute("SELECT * FROM weekly_shipment_data ORDER BY week_no ASC")
-            rows = cur.fetchall()
-            cur.execute("SELECT * FROM weekly_shipment_settings WHERE id = 1")
-            stg = cur.fetchone() or {}
-    finally:
-        conn.close()
-
-    w = [
-        {
-            "sew": [r["sew_plan"], r["sew_actual"]],
-            "tra": [r["tra_plan"], r["tra_actual"]],
-            "pol": [r["pol_plan"], r["pol_actual"]],
-            "shp": [r["shp_plan"], r["shp_actual"]],
-        }
-        for r in rows
-    ]
-    return jsonify({
-        "w": w,
-        "lim": [
-            stg.get("lim_sew_tra", 5000),
-            stg.get("lim_tra_pol", 5000),
-            stg.get("lim_pol_shp", 4000),
-        ],
-        "upd": stg.get("upd_label", "16 Dec 2026 20:00"),
-    })
+    rows = _supabase_rest("weekly_shipment_data", query="select=*&order=week_no.asc") or []
+    stg_rows = _supabase_rest("weekly_shipment_settings", query="select=*&id=eq.1&limit=1") or []
+    stg = stg_rows[0] if stg_rows else {}
+    w = [{"sew":[r.get("sew_plan",0),r.get("sew_actual",0)],"tra":[r.get("tra_plan",0),r.get("tra_actual",0)],
+          "pol":[r.get("pol_plan",0),r.get("pol_actual",0)],"shp":[r.get("shp_plan",0),r.get("shp_actual",0)]} for r in rows]
+    return jsonify({"w":w,"lim":[stg.get("lim_sew_tra",5000),stg.get("lim_tra_pol",5000),stg.get("lim_pol_shp",4000)],
+                    "upd":stg.get("upd_label","-")})
 
 
 @app.route("/api/weekly-shipment", methods=["POST"])
+@role_required("admin")
 def api_weekly_shipment_save():
     data = request.get_json(force=True) or {}
     weeks = data.get("w", [])
     lim = data.get("lim", [5000, 5000, 4000])
     upd = str(data.get("upd") or datetime.now(WIB).strftime("%d %b %Y %H:%M"))[:100]
+    rows = []
+    for idx, row in enumerate(weeks, start=1):
+        sew, tra, pol, shp = (row.get(k, [0,0]) for k in ("sew","tra","pol","shp"))
+        rows.append({"week_no":idx,"sew_plan":_num(sew[0] if len(sew)>0 else 0),"sew_actual":_num(sew[1] if len(sew)>1 else 0),
+            "tra_plan":_num(tra[0] if len(tra)>0 else 0),"tra_actual":_num(tra[1] if len(tra)>1 else 0),
+            "pol_plan":_num(pol[0] if len(pol)>0 else 0),"pol_actual":_num(pol[1] if len(pol)>1 else 0),
+            "shp_plan":_num(shp[0] if len(shp)>0 else 0),"shp_actual":_num(shp[1] if len(shp)>1 else 0)})
+    if rows:
+        _supabase_rest("weekly_shipment_data","POST","on_conflict=week_no",rows,"resolution=merge-duplicates,return=minimal")
+    setting = {"id":1,"lim_sew_tra":int(_num(lim[0] if len(lim)>0 else 5000,5000)),
+        "lim_tra_pol":int(_num(lim[1] if len(lim)>1 else 5000,5000)),
+        "lim_pol_shp":int(_num(lim[2] if len(lim)>2 else 4000,4000)),"upd_label":upd}
+    _supabase_rest("weekly_shipment_settings","POST","on_conflict=id",[setting],"resolution=merge-duplicates,return=minimal")
+    return jsonify({"ok":True,"upd":upd})
 
-    conn = get_db_conn()
-    try:
-        with conn.cursor() as cur:
-            for idx, row in enumerate(weeks, start=1):
-                sew = row.get("sew", [0, 0])
-                tra = row.get("tra", [0, 0])
-                pol = row.get("pol", [0, 0])
-                shp = row.get("shp", [0, 0])
-                cur.execute(
-                    """
-                    REPLACE INTO weekly_shipment_data
-                        (week_no, sew_plan, sew_actual, tra_plan, tra_actual, pol_plan, pol_actual, shp_plan, shp_actual)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-                    """,
-                    (
-                        idx,
-                        _num(sew[0] if len(sew) > 0 else 0),
-                        _num(sew[1] if len(sew) > 1 else 0),
-                        _num(tra[0] if len(tra) > 0 else 0),
-                        _num(tra[1] if len(tra) > 1 else 0),
-                        _num(pol[0] if len(pol) > 0 else 0),
-                        _num(pol[1] if len(pol) > 1 else 0),
-                        _num(shp[0] if len(shp) > 0 else 0),
-                        _num(shp[1] if len(shp) > 1 else 0),
-                    ),
-                )
-            cur.execute(
-                """
-                REPLACE INTO weekly_shipment_settings
-                    (id, lim_sew_tra, lim_tra_pol, lim_pol_shp, upd_label)
-                VALUES (1, %s, %s, %s, %s)
-                """,
-                (
-                    int(_num(lim[0] if len(lim) > 0 else 5000, 5000)),
-                    int(_num(lim[1] if len(lim) > 1 else 5000, 5000)),
-                    int(_num(lim[2] if len(lim) > 2 else 4000, 4000)),
-                    upd,
-                ),
-            )
-        conn.commit()
-        return jsonify({"ok": True, "upd": upd})
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
+
 
 
 if __name__ == "__main__":
