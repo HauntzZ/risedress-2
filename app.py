@@ -1051,10 +1051,12 @@ def admin_live_pulse():
     selected_date = _normalize_date(request.args.get("date"))
     store = get_pulse_data(selected_date)
     line_master_all = _supabase_rest("d2_skill_matrix_lines", query="select=line_code,is_active&order=line_code.asc") or []
-    line_slots = sorted(
-        [str(row.get("line_code") or "").strip().upper() for row in line_master_all if row.get("is_active")],
-        key=lambda value: (len(value), value),
+    line_sort_key = lambda value: (
+        int("".join(ch for ch in str(value) if ch.isdigit()) or 0),
+        "".join(ch for ch in str(value) if ch.isalpha()),
     )
+    line_master_all.sort(key=lambda row: line_sort_key(row.get("line_code") or ""))
+    line_slots = [str(row.get("line_code") or "").strip().upper() for row in line_master_all if row.get("is_active")]
     if not line_slots:
         line_slots = ["1", "2", "3A", "3B", "4A", "4B", "5", "8A", "8B", "9A", "9B", "11A", "11B", "12A", "12B", "13A", "13B"]
     previous_date = (datetime.strptime(selected_date, "%Y-%m-%d").date() - timedelta(days=1)).isoformat()
