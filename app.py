@@ -288,7 +288,7 @@ def _load_pulse_store_by_date(tanggal: str) -> dict:
 
 def _load_pulse_from_db(tanggal: str | None = None) -> dict:
     target_date = _normalize_date(tanggal)
-    sched_rows = _supabase_rest("d2_line_schedules", query="select=id,tanggal,line_code,shift,buyer_style,daily_plan,work_plan,working_min,start_time,updated_at&tanggal=eq." + target_date + "&order=line_code.asc,shift.asc") or []
+    sched_rows = _supabase_rest("d2_line_schedules", query="select=id,tanggal,line_code,shift,buyer_style,buyer,style,daily_plan,work_plan,working_min,start_time,updated_at&tanggal=eq." + target_date + "&order=line_code.asc,shift.asc") or []
     hourly_rows = _supabase_rest("d2_hourly_outputs", query="select=id,jam_ke,work_plan,actual_pcs,updated_at,schedule:d2_line_schedules!inner(tanggal,line_code,shift)&schedule.tanggal=eq." + target_date + "&order=id.asc") or []
     schedules = {}
     for r in sched_rows:
@@ -296,7 +296,7 @@ def _load_pulse_from_db(tanggal: str | None = None) -> dict:
         shift = str(r.get("shift") or "").strip().upper()
         schedules[_norm_key(line_code, shift)] = {
             "tanggal": str(r.get("tanggal") or "")[:10], "line_code": line_code, "shift": shift,
-            "buyer_style": str(r.get("buyer_style") or ""), "daily_plan": _num(r.get("daily_plan"), 0),
+            "buyer_style": str(r.get("buyer_style") or ""), "buyer": str(r.get("buyer") or ""), "style": str(r.get("style") or ""), "daily_plan": _num(r.get("daily_plan"), 0),
             "work_plan": _num(r.get("work_plan"), 0), "working_min": int(_num(r.get("working_min"), 0)),
             "start_time": str(r.get("start_time") or "07:00"), "updated_at": str(r.get("updated_at") or ""),
         }
@@ -313,7 +313,7 @@ def _load_pulse_from_db(tanggal: str | None = None) -> dict:
 
 def _save_pulse_to_db(schedule: dict, hourly_entry: dict) -> bool:
     try:
-        schedule_payload = {k: schedule.get(k) for k in ("tanggal","line_code","shift","buyer_style","daily_plan","work_plan","working_min","start_time","updated_at")}
+        schedule_payload = {k: schedule.get(k) for k in ("tanggal","line_code","shift","buyer_style","buyer","style","daily_plan","work_plan","working_min","start_time","updated_at")}
         saved = _supabase_rest("d2_line_schedules", "POST", "on_conflict=tanggal,line_code,shift", [schedule_payload], "resolution=merge-duplicates,return=representation")
         if not saved:
             raise RuntimeError("Schedule upsert returned no row")
@@ -974,8 +974,36 @@ def input_harian():
 def admin_live_pulse():
     if request.method == "POST":
         tanggal_str = _normalize_date(request.form.get("tanggal"))
+        action = request.form.get("action", "").strip()
+        if action == "add_line":
+            code = request.form.get("new_line_code", "").strip().upper()
+            if not code or len(code) > 12 or not code.replace("-", "").replace("_", "").isalnum():
+                flash("Kode line tidak valid.", "error")
+            else:
+                try:
+                    _supabase_rest("d2_skill_matrix_lines", "POST", "on_conflict=line_code",
+                        [{"line_code": code, "is_active": True}], "resolution=merge-duplicates,return=minimal")
+                    flash(f"Line {code} berhasil ditambahkan/diaktifkan.", "success")
+                except Exception:
+                    app.logger.exception("Monitoring line add failed")
+                    flash(f"Gagal menambahkan Line {code}.", "error")
+            return redirect(url_for("admin_live_pulse", date=tanggal_str))
+        if action == "toggle_line":
+            code = request.form.get("line_code", "").strip().upper()
+            active = request.form.get("is_active") == "true"
+            try:
+                _supabase_rest("d2_skill_matrix_lines", "PATCH", "line_code=eq." + quote(code, safe=""),
+                    {"is_active": active}, "return=minimal")
+                flash(f"Line {code} {'diaktifkan' if active else 'dinonaktifkan'}.", "success")
+            except Exception:
+                app.logger.exception("Monitoring line status update failed")
+                flash(f"Gagal mengubah Line {code}.", "error")
+            return redirect(url_for("admin_live_pulse", date=tanggal_str))
+
         line_code = request.form.get("line_code", "").strip().upper()
-        buyer_style = request.form.get("buyer_style", "").strip()
+        buyer = request.form.get("buyer", "").strip()
+        style = request.form.get("style", "").strip()
+        buyer_style = " / ".join(part for part in (buyer, style) if part)
         daily_plan = _num(request.form.get("daily_plan"), 0)
         work_plan = _num(request.form.get("work_plan"), 0)
         working_min = int(_num(request.form.get("working_min"), 0))
@@ -993,6 +1021,8 @@ def admin_live_pulse():
             "tanggal": tanggal_str,
             "line_code": line_code,
             "buyer_style": buyer_style,
+            "buyer": buyer,
+            "style": style,
             "daily_plan": daily_plan,
             "work_plan": work_plan,
             "working_min": working_min,
@@ -1020,6 +1050,16 @@ def admin_live_pulse():
 
     selected_date = _normalize_date(request.args.get("date"))
     store = get_pulse_data(selected_date)
+    line_master_all = _supabase_rest("d2_skill_matrix_lines", query="select=line_code,is_active&order=line_code.asc") or []
+    line_slots = sorted(
+        [str(row.get("line_code") or "").strip().upper() for row in line_master_all if row.get("is_active")],
+        key=lambda value: (len(value), value),
+    )
+    if not line_slots:
+        line_slots = ["1", "2", "3A", "3B", "4A", "4B", "5", "8A", "8B", "9A", "9B", "11A", "11B", "12A", "12B", "13A", "13B"]
+    previous_date = (datetime.strptime(selected_date, "%Y-%m-%d").date() - timedelta(days=1)).isoformat()
+    previous_store = get_pulse_data(previous_date)
+    previous_schedules = list(previous_store.get("schedules", {}).values())
 
     hourly_list = store.get("hourly", [])
     latest_hourly_totals = _latest_hourly_by_key(hourly_list)
@@ -1042,6 +1082,9 @@ def admin_live_pulse():
         hourly_totals=latest_hourly_totals,
         latest_hourly_totals=latest_hourly_totals,
         next_jam_map=next_jam_map,
+        line_slots=line_slots,
+        line_master_all=line_master_all,
+        previous_schedules=previous_schedules,
         updated_at=raw_updated,
         updated_at_label=_format_updated_at(raw_updated),
     )
