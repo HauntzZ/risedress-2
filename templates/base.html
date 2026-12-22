@@ -67,7 +67,7 @@
         </a>
 
         <a
-          class="d2-ref-link {{ 'is-active' if ep == 'skill_matrix' else '' }}"
+          class="d2-ref-link {{ 'is-active' if ep in ['skill_matrix', 'skill_matrix_input'] else '' }}"
           href="{{ url_for('skill_matrix') }}"
           {% if ep == 'skill_matrix' %}aria-current="page"{% endif %}
         >
