@@ -825,3 +825,52 @@
 @keyframes d2-nav-silk-flow{0%{background-position:0 0,100% 100%,0 50%,100% 40%,0 0}50%{background-position:30% 18%,72% 75%,55% 35%,30% 60%,0 0}100%{background-position:100% 70%,0 20%,100% 45%,0 80%,0 0}}
 @keyframes d2-nav-silk-sheen{0%{background-position:0% 50%,0% 50%;opacity:.3}100%{background-position:100% 50%,100% 50%;opacity:.75}}
 @media(prefers-reduced-motion:reduce){.d2-ref-link::before,.d2-ref-link::after{animation:none!important}}
+
+
+/* GLOBAL HEADER / BRAND SURFACES — soft silk-light reflection only.
+   Applied to each page banner, not the small sidebar navigation links. */
+.d2-ref-brand,.d2-ref-hero,.d2-hero.d2-ref-hero,.wp-head,.ws-top,.sm-header{
+  position:relative!important;isolation:isolate!important;overflow:hidden!important;
+}
+.d2-ref-brand::before,.d2-ref-hero::before,.wp-head::before,.ws-top::before,.sm-header::before,
+.d2-ref-brand::after,.d2-ref-hero::after,.wp-head::after,.ws-top::after,.sm-header::after{
+  content:""!important;position:absolute!important;inset:0!important;pointer-events:none!important;border-radius:inherit!important;
+}
+.d2-ref-brand::before,.d2-ref-hero::before,.wp-head::before,.ws-top::before,.sm-header::before{
+  z-index:0!important;opacity:.58!important;
+  background:linear-gradient(112deg,transparent 0%,rgba(255,255,255,.025) 28%,rgba(255,255,255,.24) 47%,rgba(255,255,255,.055) 54%,transparent 72%)!important;
+  background-size:230% 100%!important;background-position:-120% 50%!important;
+  animation:d2-header-silk-reflection 16s ease-in-out infinite!important;
+}
+.d2-ref-brand::after,.d2-ref-hero::after,.wp-head::after,.ws-top::after,.sm-header::after{
+  z-index:0!important;opacity:.22!important;
+  background:linear-gradient(165deg,rgba(255,255,255,.16),transparent 38%,transparent 72%,rgba(8,43,82,.08))!important;
+}
+.d2-ref-brand>* ,.d2-ref-hero>* ,.wp-head>* ,.ws-top>* ,.sm-header>*{
+  position:relative!important;z-index:1!important;
+}
+/* Keep current light blues; only add a slow, soft silk reflection. */
+.d2-ref-hero,.d2-hero.d2-ref-hero{background-color:#14508a!important}
+.wp-head{border-radius:14px!important;padding:16px 20px!important;background-color:#e8f1fb!important}
+.ws-top{border-radius:14px!important}
+.sm-header{border-radius:14px!important;padding:16px 18px!important;background-color:#eaf2fb!important}
+/* Dark mode retains the existing deep-navy palette; reflection becomes restrained and cool. */
+.d2-live-dark .d2-ref-brand::before,.d2-live-dark .d2-ref-hero::before,
+.d2-live-dark .wp-head::before,.d2-live-dark .ws-top::before,.d2-live-dark .sm-header::before{
+  opacity:.38!important;
+  background:linear-gradient(112deg,transparent 0%,rgba(115,164,207,.025) 28%,rgba(190,220,245,.18) 47%,rgba(105,157,202,.045) 54%,transparent 72%)!important;
+  background-size:230% 100%!important;
+}
+.d2-live-dark .wp-head,.d2-live-dark .sm-header{
+  background-color:#14243a!important;color:#e6edf5!important;border:1px solid #30465f!important;
+}
+.d2-live-dark .wp-head h1,.d2-live-dark .sm-header h1{color:#edf5ff!important}
+.d2-live-dark .wp-head p,.d2-live-dark .sm-header p{color:#a9bbcf!important}
+@keyframes d2-header-silk-reflection{
+  0%{background-position:-120% 50%;opacity:.30}
+  45%{opacity:.66}
+  100%{background-position:120% 50%;opacity:.30}
+}
+@media(prefers-reduced-motion:reduce){
+  .d2-ref-brand::before,.d2-ref-hero::before,.wp-head::before,.ws-top::before,.sm-header::before{animation:none!important;background-position:50% 50%!important}
+}
