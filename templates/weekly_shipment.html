@@ -114,18 +114,7 @@
     {k:"pol",n:"Polybag",c:"#8247D8",i:"🛍"},
     {k:"shp",n:"Shipment",c:"#0B2D55",i:"🚚"}
   ];
-  const DEF = {
-    w:[
-      {sew:[14800,14500],tra:[14200,13800],pol:[13500,13000],shp:[12400,12000]},
-      {sew:[15200,14500],tra:[14300,13200],pol:[14000,12800],shp:[12400,12200]},
-      {sew:[15000,15000],tra:[14500,14200],pol:[13500,13500],shp:[12400,12300]},
-      {sew:[14500,14000],tra:[13500,13200],pol:[12800,12500],shp:[12400,12300]},
-      {sew:[14500,14500],tra:[13500,13600],pol:[12200,12200],shp:[12400,12200]}
-    ],
-    lim:[5000,5000,4000], upd:"16 Dec 2026 20:00"
-  };
-
-  let S = structuredClone(DEF);
+  let S = null;
 
   const $ = (id) => document.getElementById(id);
   const f = (n) => Math.round(n).toLocaleString("en-US");
@@ -208,8 +197,19 @@
     $("lm").innerHTML = "<tr><th>Balance</th><th>Max WIP (PCS)</th></tr>"+nmL().map((n,i)=>`<tr><td>${n}</td><td><input type="number" min="0" data-l="${i}" value="${S.lim[i]}"></td></tr>`).join("")+`<tr><td>Waktu update</td><td><input type="text" id="ut" class="ws-update-input" value="${S.upd}"></td></tr>`;
   }
 
-  async function saveToDb(payload, btn, msgEl, okText) {
+  async function fetchSavedData() {
+    const res = await fetch("/api/weekly-shipment", { cache: "no-store" });
+    const data = await res.json();
+    if (!res.ok || !data || !Array.isArray(data.w) || data.w.length !== 5 || !Array.isArray(data.lim) || data.lim.length !== 3) {
+      throw new Error((data && data.error) || "Data tersimpan tidak lengkap.");
+    }
+    return data;
+  }
+
+  async function saveToDb(payload, btn, msgEl) {
     if (btn) btn.disabled = true;
+    msgEl.style.color = "#64748b";
+    msgEl.textContent = "Menyimpan dan memverifikasi database...";
     try {
       const res = await fetch("/api/weekly-shipment", {
         method: "POST",
@@ -217,15 +217,16 @@
         body: JSON.stringify(payload)
       });
       const result = await res.json();
-      if (!res.ok || !result.ok) throw new Error(result.error || ("HTTP " + res.status));
-      S = payload;
+      if (!res.ok || !result.ok || !result.verified) throw new Error(result.error || ("HTTP " + res.status));
+      const persisted = await fetchSavedData();
+      S = persisted;
       build();
       render();
       msgEl.style.color = "#16a34a";
-      msgEl.textContent = okText;
-    } catch (_) {
+      msgEl.textContent = "Berhasil disimpan dan diverifikasi di Supabase.";
+    } catch (err) {
       msgEl.style.color = "#dc2626";
-      msgEl.textContent = "Gagal menyimpan: " + (_.message || "periksa sesi login dan koneksi database.");
+      msgEl.textContent = "Gagal menyimpan: " + (err.message || "periksa sesi login dan koneksi database.");
     } finally {
       if (btn) btn.disabled = false;
     }
@@ -243,7 +244,7 @@
     const m = $("ms");
     if (!ok) { m.style.color = "#dc2626"; m.textContent = "Ada nilai kosong/negatif – perbaiki sel merah."; return; }
     n.upd = $("ut").value || new Date().toLocaleString("id-ID");
-    saveToDb(n, $("sv"), m, "Tersimpan ke database MySQL – dashboard diperbarui.");
+    saveToDb(n, $("sv"), m);
   };
 
   function tab(d) {
@@ -261,19 +262,20 @@
   $("nD").onclick = () => tab(true);
   if (canEdit) $("nI").onclick = () => tab(false);
 
-  // Render awal + sinkronisasi dari database MySQL
-  render();
+  // Never display sample/dummy figures as if they were saved production data.
+  $("kp").textContent = "Memuat data Weekly Shipment dari database...";
   if (canEdit && startInput) tab(false);
-  fetch("/api/weekly-shipment", { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : null))
+  fetchSavedData()
     .then((data) => {
-      if (data && Array.isArray(data.w) && data.w.length === 5) {
-        S = data;
-        render();
-        if (canEdit && !$("inp").classList.contains("hid")) build();
-      }
+      S = data;
+      render();
+      if (canEdit && !$("inp").classList.contains("hid")) build();
     })
-    .catch(() => {});
+    .catch((err) => {
+      $("kp").textContent = "Data gagal dimuat: " + (err.message || "Periksa koneksi database, lalu refresh.");
+      const status = $("ms");
+      if (status) { status.style.color = "#dc2626"; status.textContent = "Data database belum berhasil dimuat. Input tidak dapat disimpan sebelum data valid terbaca."; }
+    });
 })();
 </script>
 {% endblock %}
