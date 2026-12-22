@@ -1161,7 +1161,7 @@ def api_weekly_shipment_get():
         stg = stg_rows[0]
         w = [{"sew":[r.get("sew_plan",0),r.get("sew_actual",0)],"tra":[r.get("tra_plan",0),r.get("tra_actual",0)],
               "pol":[r.get("pol_plan",0),r.get("pol_actual",0)],"shp":[r.get("shp_plan",0),r.get("shp_actual",0)]} for r in rows]
-        return jsonify({"ok": True, "w":w,"lim":[stg.get("lim_sew_tra"),stg.get("lim_tra_pol"),stg.get("lim_pol_shp)],
+        return jsonify({"ok": True, "w":w,"lim":[stg.get("lim_sew_tra"),stg.get("lim_tra_pol"),stg.get("lim_pol_shp")],
                         "upd":stg.get("upd_label","-")})
     except Exception:
         app.logger.exception("Weekly shipment load failed")
