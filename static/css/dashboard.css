@@ -762,3 +762,71 @@
 @media(prefers-reduced-motion:no-preference){
   .d2-ref-sidebar,.d2-ref-link,.d2-ref-side-close{transition:background .2s ease,color .2s ease,border-color .2s ease,transform .2s ease!important}
 }
+
+/* =========================================
+   THEME LIVE WALLPAPERS
+   Animated backgrounds stay behind all UI
+========================================= */
+.d2-ref-page{position:relative!important;isolation:isolate!important;background:#e8eff7!important}
+.d2-ref-page::before,.d2-ref-page::after{content:""!important;position:fixed!important;inset:0!important;pointer-events:none!important;z-index:-1!important;display:block!important}
+
+/* LIGHT: strict pixel cells, stepped blue intensity and a drifting field */
+.d2-ref-page::before{
+ opacity:1!important;background-color:#e8eff7!important;
+ background-image:
+  radial-gradient(ellipse 42% 55% at 12% 22%,rgba(70,151,221,.48) 0%,rgba(105,174,231,.22) 34%,transparent 72%),
+  radial-gradient(ellipse 34% 48% at 82% 78%,rgba(38,112,190,.34) 0%,rgba(112,174,225,.15) 42%,transparent 76%),
+  radial-gradient(ellipse 25% 34% at 58% 12%,rgba(31,103,180,.22) 0%,transparent 74%),
+  repeating-linear-gradient(0deg,rgba(255,255,255,.18) 0 1px,transparent 1px 26px),
+  repeating-linear-gradient(90deg,rgba(255,255,255,.18) 0 1px,transparent 1px 26px),
+  linear-gradient(135deg,#e8eff7 0%,#dceaf7 42%,#c8def2 72%,#e8eff7 100%)!important;
+ background-size:150% 150%,145% 145%,130% 130%,26px 26px,26px 26px,100% 100%!important;
+ background-position:0% 10%,100% 90%,50% 0%,0 0,0 0,0 0!important;
+ animation:d2-pixel-field-drift 26s ease-in-out infinite alternate!important
+}
+.d2-ref-page::after{
+ opacity:.32!important;
+ background-image:
+  repeating-linear-gradient(0deg,transparent 0 25px,rgba(255,255,255,.45) 25px 26px),
+  repeating-linear-gradient(90deg,transparent 0 25px,rgba(255,255,255,.45) 25px 26px),
+  radial-gradient(circle at 28% 62%,rgba(20,91,165,.55) 0 1.5px,transparent 3px),
+  radial-gradient(circle at 73% 31%,rgba(20,91,165,.45) 0 1.5px,transparent 3px)!important;
+ background-size:26px 26px,26px 26px,100% 100%,100% 100%!important;
+ animation:d2-pixel-breathe 8s ease-in-out infinite,d2-pixel-pop 17s steps(1,end) infinite!important
+}
+
+/* DARK: layered silk curtains with slow specular highlights */
+.d2-live-dark.d2-ref-page{background:#08111f!important}
+.d2-live-dark.d2-ref-page::before{
+ opacity:1!important;background-color:#08111f!important;
+ background-image:
+  radial-gradient(ellipse 70% 85% at 18% 12%,rgba(36,93,151,.42) 0%,transparent 72%),
+  radial-gradient(ellipse 58% 78% at 84% 82%,rgba(28,64,113,.45) 0%,transparent 72%),
+  linear-gradient(112deg,transparent 4%,rgba(74,139,199,.08) 15%,rgba(164,207,244,.18) 19%,rgba(46,104,160,.10) 24%,transparent 33%),
+  linear-gradient(76deg,transparent 20%,rgba(27,76,129,.26) 31%,rgba(141,190,228,.16) 36%,rgba(35,86,140,.18) 42%,transparent 53%),
+  linear-gradient(108deg,transparent 48%,rgba(74,133,186,.18) 58%,rgba(184,216,242,.15) 62%,rgba(44,91,141,.18) 68%,transparent 80%),
+  linear-gradient(180deg,#08111f 0%,#101f33 48%,#091625 100%)!important;
+ background-size:150% 150%,150% 150%,220% 220%,230% 230%,210% 210%,100% 100%!important;
+ background-position:0% 0%,100% 100%,0% 50%,100% 40%,40% 0%,0 0!important;
+ animation:d2-silk-flow 30s ease-in-out infinite alternate!important
+}
+.d2-live-dark.d2-ref-page::after{
+ opacity:.62!important;
+ background:repeating-linear-gradient(104deg,transparent 0 8%,rgba(163,207,241,.035) 9%,rgba(205,229,248,.12) 9.4%,rgba(71,132,187,.055) 10.2%,transparent 12.5%),linear-gradient(115deg,transparent 35%,rgba(206,231,249,.10) 49%,transparent 58%)!important;
+ background-size:190% 190%,220% 220%!important;mix-blend-mode:screen!important;
+ animation:d2-silk-sheen 19s ease-in-out infinite alternate!important
+}
+@keyframes d2-pixel-field-drift{
+ 0%{background-position:0% 10%,100% 90%,50% 0%,0 0,0 0,0 0}
+ 50%{background-position:38% 35%,68% 62%,72% 26%,0 0,0 0,0 0}
+ 100%{background-position:100% 70%,0% 18%,18% 82%,0 0,0 0,0 0}
+}
+@keyframes d2-pixel-breathe{0%,100%{opacity:.22}50%{opacity:.46}}
+@keyframes d2-pixel-pop{0%,88%,91%,100%{filter:saturate(1)}89%,90%{filter:saturate(1.55) contrast(1.08)}}
+@keyframes d2-silk-flow{
+ 0%{background-position:0% 0%,100% 100%,0% 50%,100% 40%,40% 0%,0 0}
+ 50%{background-position:30% 18%,72% 75%,55% 35%,30% 60%,80% 45%,0 0}
+ 100%{background-position:100% 70%,0% 20%,100% 45%,0% 80%,0% 100%,0 0}
+}
+@keyframes d2-silk-sheen{0%{background-position:0% 50%,0% 50%;opacity:.32}100%{background-position:100% 50%,100% 50%;opacity:.72}}
+@media(prefers-reduced-motion:reduce){.d2-ref-page::before,.d2-ref-page::after{animation:none!important}}
