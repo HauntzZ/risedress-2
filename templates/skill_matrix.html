@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Skill Matrix · Dress 2{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/skill_matrix.css') }}?v=20261222">
+{% endblock %}
+{% block content %}
+<main class="sm-page">
+  <header class="sm-header">
+    <div>
+      <p class="sm-eyebrow">DRESS II · PEOPLE DEVELOPMENT</p>
+      <h1>Skill Matrix</h1>
+      <p class="sm-subtitle">Pemetaan kompetensi operator sewing berdasarkan SMV proses.</p>
+    </div>
+    <div class="sm-header-actions">
+      {% if can_manage %}
+      <a class="sm-primary-btn" href="{{ url_for('skill_matrix_input') }}">＋ Input Operator</a>
+      {% endif %}
+      <span class="sm-live"><i></i> Live database</span>
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <section class="sm-summary" aria-label="Summary Skill Matrix">
+    <article class="sm-stat sm-stat-total">
+      <span class="sm-stat-icon">👥</span>
+      <div><strong>{{ "{:,.0f}".format(total).replace(",", ".") }}</strong><small>Total Operator Dress 2</small></div>
+    </article>
+    <article class="sm-stat sm-stat-a">
+      <span class="sm-grade-letter">A</span>
+      <div><strong>{{ "{:,.0f}".format(grade_counts.A).replace(",", ".") }}</strong><small>Grade A · Expert</small></div>
+    </article>
+    <article class="sm-stat sm-stat-b">
+      <span class="sm-grade-letter">B</span>
+      <div><strong>{{ "{:,.0f}".format(grade_counts.B).replace(",", ".") }}</strong><small>Grade B · Skilled</small></div>
+    </article>
+    <article class="sm-stat sm-stat-c">
+      <span class="sm-grade-letter">C</span>
+      <div><strong>{{ "{:,.0f}".format(grade_counts.C).replace(",", ".") }}</strong><small>Grade C · Developing</small></div>
+    </article>
+  </section>
+
+  <section class="sm-panel">
+    <div class="sm-panel-heading">
+      <div>
+        <h2>Operator Directory</h2>
+        <p>{{ operators|length }} operator ditampilkan dari {{ total }} data terdaftar</p>
+      </div>
+      <span class="sm-result-count">{{ operators|length }} hasil</span>
+    </div>
+    <form class="sm-filters" method="get" action="{{ url_for('skill_matrix') }}">
+      <label class="sm-search">
+        <span>⌕</span>
+        <input type="search" name="q" value="{{ search_name }}" placeholder="Cari nama operator..." aria-label="Cari nama operator">
+      </label>
+      <label class="sm-line-filter">
+        <span>Line</span>
+        <select name="line" aria-label="Filter line">
+          <option value="ALL" {{ 'selected' if selected_line == 'ALL' else '' }}>Semua Line</option>
+          {% for line in lines %}
+          <option value="{{ line.line_code }}" {{ 'selected' if selected_line == line.line_code else '' }}>Line {{ line.line_code }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="sm-filter-btn" type="submit">Terapkan Filter</button>
+      {% if selected_line != 'ALL' or search_name %}
+      <a class="sm-reset-btn" href="{{ url_for('skill_matrix') }}">Reset</a>
+      {% endif %}
+    </form>
+
+    <div class="sm-table-wrap">
+      <table class="sm-table">
+        <thead><tr><th>Nama Operator</th><th>Grade</th><th>SMV</th><th>Nama Line</th><th>Proses</th></tr></thead>
+        <tbody>
+          {% for op in operators %}
+          <tr>
+            <td><div class="sm-operator"><span class="sm-avatar">{{ (op.name or '?')[:1]|upper }}</span><strong>{{ op.name }}</strong></div></td>
+            <td><span class="sm-grade grade-{{ op.grade|lower }}">Grade {{ op.grade }}</span></td>
+            <td class="sm-smv">{{ "%.2f"|format(op.smv|float) }} <small>min</small></td>
+            <td><span class="sm-line-pill">Line {{ op.line_code }}</span></td>
+            <td class="sm-process">{{ op.process }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5">
+            <div class="sm-empty"><span>⌕</span><strong>Operator belum ditemukan</strong><small>Ubah filter line atau kata kunci pencarian.</small></div>
+          </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="sm-footnote">Grade dihitung otomatis dari SMV proses: A &gt; 1,00 menit · B 0,60–1,00 menit · C &lt; 0,60 menit.</div>
+  </section>
+</main>
+{% endblock %}
