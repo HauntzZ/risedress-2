@@ -615,7 +615,7 @@
 }
 
 @media (max-width: 1180px) {
-  .d2-ref-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .d2-ref-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .d2-ref-grid-3 { grid-template-columns: 1fr !important; }
 }
 
