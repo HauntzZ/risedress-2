@@ -191,6 +191,7 @@
 
   const nmL = () => ["Sewing → Transfer","Transfer → Polybag","Polybag → Shipment"];
   function build() {
+    if (!S) return;
     let t = "<tr><th rowspan=2>Week</th>"+P.map(p=>`<th colspan=2>${p.n}</th>`).join("")+"</tr><tr>"+P.map(()=>"<th class=\"s\">Plan</th><th class=\"s\">Actual</th>").join("")+"</tr>";
     S.w.forEach((w,j) => t+=`<tr><td>W${j+1}</td>`+P.map(p=>[0,1].map(k=>`<td><input type="number" min="0" data-w="${j}" data-p="${p.k}" data-k="${k}" value="${w[p.k][k]}"></td>`).join("")).join("")+"</tr>");
     $("it").innerHTML = t;
