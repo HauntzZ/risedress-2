@@ -1195,13 +1195,42 @@ def api_weekly_shipment_save():
 
         limits = [valid_number(v, f"Batas WIP {i+1}") for i, v in enumerate(lim)]
         upd = str(data.get("upd") or datetime.now(WIB).strftime("%d %b %Y %H:%M"))[:100]
-        _supabase_rest("weekly_shipment_data", "POST", "on_conflict=week_no", rows,
-                       "resolution=merge-duplicates,return=minimal")
-        setting = {"id": 1, "lim_sew_tra": int(limits[0]), "lim_tra_pol": int(limits[1]),
-                   "lim_pol_shp": int(limits[2]), "upd_label": upd}
-        _supabase_rest("weekly_shipment_settings", "POST", "on_conflict=id", [setting],
-                       "resolution=merge-duplicates,return=minimal")
-        return jsonify({"ok": True, "upd": upd})
+        # Save all 5 weeks and the WIP settings in one PostgreSQL transaction.
+        result = _supabase_rest(
+            "rpc/save_weekly_shipment", "POST",
+            payload={"payload": {**data, "upd": upd}},
+        )
+        if not isinstance(result, dict) or not result.get("ok"):
+            raise RuntimeError("Database did not confirm the weekly shipment save.")
+
+        # Read-after-write verification: never report success until every row
+        # and the settings record can be read back with the submitted values.
+        saved_rows = _supabase_rest(
+            "weekly_shipment_data",
+            query="select=week_no,sew_plan,sew_actual,tra_plan,tra_actual,pol_plan,pol_actual,shp_plan,shp_actual&order=week_no.asc",
+        ) or []
+        saved_settings = _supabase_rest(
+            "weekly_shipment_settings",
+            query="select=lim_sew_tra,lim_tra_pol,lim_pol_shp,upd_label&id=eq.1&limit=1",
+        ) or []
+        if len(saved_rows) != 5 or len(saved_settings) != 1:
+            raise RuntimeError("Save verification failed: database returned incomplete records.")
+        for idx, saved_row in enumerate(saved_rows):
+            expected = rows[idx]
+            if int(saved_row.get("week_no", 0)) != idx + 1 or any(
+                float(saved_row.get(key, -1)) != float(expected[key])
+                for key in expected if key != "week_no"
+            ):
+                raise RuntimeError(f"Save verification failed for W{idx + 1}.")
+        saved_setting = saved_settings[0]
+        if (
+            int(saved_setting.get("lim_sew_tra", -1)) != int(limits[0])
+            or int(saved_setting.get("lim_tra_pol", -1)) != int(limits[1])
+            or int(saved_setting.get("lim_pol_shp", -1)) != int(limits[2])
+            or saved_setting.get("upd_label") != upd
+        ):
+            raise RuntimeError("Save verification failed for WIP settings.")
+        return jsonify({"ok": True, "upd": upd, "verified": True})
     except ValueError as exc:
         return jsonify({"ok": False, "error": str(exc)}), 400
     except Exception:
