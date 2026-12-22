@@ -853,7 +853,7 @@ main.d2-wrap .d2-ref-card {
 /* Achievement donut + live hourly overview */
 .d2-pulse-grid-visual{display:grid;grid-template-columns:minmax(150px,.72fr) minmax(210px,1fr) minmax(380px,2.2fr);align-items:center;gap:14px}
 .d2-achievement-panel{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:150px}
-.d2-donut{width:126px;height:126px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#249d80 calc(var(--ach-pct,0)*1%),#e7edf3 0);position:relative}
+.d2-donut{width:126px;height:126px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#249d80 var(--ach-pct,0%),#e7edf3 0);position:relative}
 .d2-donut:before{content:"";position:absolute;inset:10px;border-radius:50%;background:#fff}
 .d2-donut-center{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px}
 .d2-donut-center strong{font-size:27px;color:#1d4563;line-height:1}
