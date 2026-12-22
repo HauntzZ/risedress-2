@@ -620,6 +620,12 @@ def index():
 @app.route("/dashboard")
 def dashboard():
     data = load_excel_dashboard()
+    # Merge daily manual inputs from Supabase into the dashboard view.
+    # Keep workbook-backed sections intact and apply manual rows on top.
+    try:
+        data = apply_manual_output_inputs(data)
+    except Exception:
+        app.logger.exception("Unable to merge manual daily output into dashboard")
     return render_template(
         "dashboard.html",
         kpi=data["kpi"],
