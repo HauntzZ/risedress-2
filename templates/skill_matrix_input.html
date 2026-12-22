@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}IE D2 · Input Skill Matrix{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/skill_matrix.css') }}?v=20261222">
+{% endblock %}
+{% block content %}
+<main class="sm-page">
+  <header class="sm-header">
+    <div>
+      <p class="sm-eyebrow">IE D2 · MASTER DATA</p>
+      <h1>Input Skill Matrix</h1>
+      <p class="sm-subtitle">Kelola operator, proses, SMV, dan master line Dress 2.</p>
+    </div>
+    <div class="sm-header-actions">
+      <a class="sm-secondary-btn" href="{{ url_for('skill_matrix') }}">← Kembali ke Skill Matrix</a>
+      <span class="sm-user-chip">Admin · {{ session.get('username', 'IE D2') }}</span>
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <div class="sm-input-grid">
+    <section class="sm-panel sm-form-panel">
+      <div class="sm-panel-heading">
+        <div><h2>Tambah Operator</h2><p>Masukkan data operator sewing yang baru.</p></div>
+        <span class="sm-heading-icon">＋</span>
+      </div>
+      <form method="post" action="{{ url_for('skill_matrix_input') }}" class="sm-form">
+        <input type="hidden" name="action" value="add_operator">
+        <label>Nama Operator<input name="name" type="text" maxlength="120" placeholder="Nama lengkap operator" required></label>
+        <label>NIK<input name="nik" type="text" maxlength="40" placeholder="Nomor Induk Karyawan" required></label>
+        <label>Proses<input name="process" type="text" maxlength="120" placeholder="Contoh: Attach Collar" required></label>
+        <div class="sm-form-row">
+          <label>SMV (Menit)<input name="smv" type="number" min="0.001" step="0.001" placeholder="Contoh: 1.25" required></label>
+          <label>Nama Line<select name="line_code" required><option value="">Pilih Line</option>{% for line in lines if line.is_active %}<option value="{{ line.line_code }}">Line {{ line.line_code }}</option>{% endfor %}</select></label>
+        </div>
+        <div class="sm-grade-hint"><b>Grade otomatis</b><span>A &gt; 1,00</span><span>B 0,60–1,00</span><span>C &lt; 0,60 min</span></div>
+        <button class="sm-primary-btn sm-submit" type="submit">Simpan Operator <span>→</span></button>
+      </form>
+    </section>
+
+    <section class="sm-panel sm-line-panel">
+      <div class="sm-panel-heading">
+        <div><h2>Master Line Dress 2</h2><p>Tambah line baru atau nonaktifkan line yang tidak digunakan.</p></div>
+        <span class="sm-heading-icon">⌖</span>
+      </div>
+      <form method="post" action="{{ url_for('skill_matrix_input') }}" class="sm-add-line">
+        <input type="hidden" name="action" value="add_line">
+        <input name="line_code" type="text" maxlength="20" placeholder="Kode line baru, contoh 14A" required>
+        <button class="sm-primary-btn" type="submit">＋ Tambah Line</button>
+      </form>
+      <div class="sm-line-list">
+        {% for line in lines %}
+        <div class="sm-line-row">
+          <span class="sm-line-pill">Line {{ line.line_code }}</span>
+          <span class="sm-line-state {{ 'is-active' if line.is_active else 'is-inactive' }}">{{ 'Aktif' if line.is_active else 'Nonaktif' }}</span>
+          <form method="post" action="{{ url_for('skill_matrix_input') }}">
+            <input type="hidden" name="action" value="toggle_line">
+            <input type="hidden" name="line_code" value="{{ line.line_code }}">
+            <input type="hidden" name="is_active" value="{{ 'false' if line.is_active else 'true' }}">
+            <button class="sm-text-btn" type="submit">{{ 'Nonaktifkan' if line.is_active else 'Aktifkan' }}</button>
+          </form>
+        </div>
+        {% else %}
+        <p class="sm-empty-note">Belum ada master line.</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+  <p class="sm-security-note">Akses input hanya untuk akun dengan role Admin. NIK disimpan sebagai identitas internal dan tidak ditampilkan pada direktori Skill Matrix.</p>
+</main>
+{% endblock %}
