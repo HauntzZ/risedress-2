@@ -1151,13 +1151,21 @@ def admin_finishing():
 
 @app.route("/api/weekly-shipment", methods=["GET"])
 def api_weekly_shipment_get():
-    rows = _supabase_rest("weekly_shipment_data", query="select=*&order=week_no.asc") or []
-    stg_rows = _supabase_rest("weekly_shipment_settings", query="select=*&id=eq.1&limit=1") or []
-    stg = stg_rows[0] if stg_rows else {}
-    w = [{"sew":[r.get("sew_plan",0),r.get("sew_actual",0)],"tra":[r.get("tra_plan",0),r.get("tra_actual",0)],
-          "pol":[r.get("pol_plan",0),r.get("pol_actual",0)],"shp":[r.get("shp_plan",0),r.get("shp_actual",0)]} for r in rows]
-    return jsonify({"w":w,"lim":[stg.get("lim_sew_tra",5000),stg.get("lim_tra_pol",5000),stg.get("lim_pol_shp",4000)],
-                    "upd":stg.get("upd_label","-")})
+    try:
+        rows = _supabase_rest("weekly_shipment_data", query="select=*&order=week_no.asc") or []
+        stg_rows = _supabase_rest("weekly_shipment_settings", query="select=*&id=eq.1&limit=1") or []
+        if len(rows) != 5 or len(stg_rows) != 1:
+            return jsonify({"ok": False, "error": "Data Weekly Shipment di database belum lengkap. Dummy data tidak ditampilkan."}), 503
+        if [int(r.get("week_no", 0)) for r in rows] != [1, 2, 3, 4, 5]:
+            return jsonify({"ok": False, "error": "Urutan data W1-W5 di database tidak valid."}), 503
+        stg = stg_rows[0]
+        w = [{"sew":[r.get("sew_plan",0),r.get("sew_actual",0)],"tra":[r.get("tra_plan",0),r.get("tra_actual",0)],
+              "pol":[r.get("pol_plan",0),r.get("pol_actual",0)],"shp":[r.get("shp_plan",0),r.get("shp_actual",0)]} for r in rows]
+        return jsonify({"ok": True, "w":w,"lim":[stg.get("lim_sew_tra"),stg.get("lim_tra_pol"),stg.get("lim_pol_shp)],
+                        "upd":stg.get("upd_label","-")})
+    except Exception:
+        app.logger.exception("Weekly shipment load failed")
+        return jsonify({"ok": False, "error": "Gagal membaca data Weekly Shipment dari database."}), 503
 
 
 @app.route("/api/weekly-shipment", methods=["POST"])
