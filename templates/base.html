@@ -66,6 +66,15 @@
           <span>Weekly Performance</span>
         </a>
 
+        <a
+          class="d2-ref-link {{ 'is-active' if ep == 'skill_matrix' else '' }}"
+          href="{{ url_for('skill_matrix') }}"
+          {% if ep == 'skill_matrix' %}aria-current="page"{% endif %}
+        >
+          <span aria-hidden="true">🧩</span>
+          <span>Skill Matrix</span>
+        </a>
+
       </nav>
 
       <div class="d2-ref-promo">
