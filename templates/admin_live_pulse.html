@@ -145,7 +145,7 @@
             </div>
             <div class="d2-col-style">
               <input type="text" name="style" class="d2-input" value="{{ existing.style or (existing.buyer_style or '') }}" placeholder="Style" aria-label="Style Line {{ code }}">
-              <label class="d2-chk"><input type="checkbox" class="copy-yesterday" data-target="style" data-value="{{ yesterday.style or '' }}"> Copy yesterday</label>
+              <label class="d2-chk"><input type="checkbox" class="copy-yesterday" data-target="style" data-value="{{ yesterday.style or yesterday.buyer_style or '' }}"> Copy yesterday</label>
             </div>
 
             <div>
