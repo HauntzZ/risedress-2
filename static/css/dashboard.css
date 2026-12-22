@@ -974,3 +974,99 @@
   .d2-live-dark .line-scorecard:hover,
   .d2-live-dark .line-kpi-card:hover {transform:none!important}
 }
+
+
+/* LIGHT MODE — bright silver-grey silk reflection for KPI and line scorecards.
+   Preserve each card's existing light palette; add only a soft satin sheen. */
+body:not(.d2-live-dark) .d2-line-card,
+body:not(.d2-live-dark) .d2-mini-kpi,
+body:not(.d2-live-dark) .d2-ref-kpi,
+body:not(.d2-live-dark) .wp-kpis .wp-card,
+body:not(.d2-live-dark) .line-performance-card,
+body:not(.d2-live-dark) .line-scorecard,
+body:not(.d2-live-dark) .line-kpi-card {
+  position:relative!important;
+  isolation:isolate!important;
+  overflow:hidden!important;
+  border-color:rgba(148,163,184,.30)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.92),0 4px 14px rgba(71,85,105,.075)!important;
+  transition:border-color .35s ease,box-shadow .35s ease,transform .35s ease!important;
+}
+body:not(.d2-live-dark) .d2-line-card::before,
+body:not(.d2-live-dark) .d2-mini-kpi::before,
+body:not(.d2-live-dark) .d2-ref-kpi::before,
+body:not(.d2-live-dark) .wp-kpis .wp-card::before,
+body:not(.d2-live-dark) .line-performance-card::before,
+body:not(.d2-live-dark) .line-scorecard::before,
+body:not(.d2-live-dark) .line-kpi-card::before {
+  content:""!important;
+  position:absolute!important;
+  inset:-1px!important;
+  z-index:0!important;
+  pointer-events:none!important;
+  border-radius:inherit!important;
+  opacity:.76!important;
+  background:
+    radial-gradient(ellipse 88% 100% at 4% 0%,rgba(226,232,240,.38),transparent 68%),
+    linear-gradient(112deg,transparent 17%,rgba(255,255,255,.08) 31%,rgba(248,250,252,.78) 47%,rgba(203,213,225,.22) 53%,transparent 70%)!important;
+  background-size:100% 100%,230% 100%!important;
+  background-position:0 0,-125% 50%!important;
+  animation:d2-light-card-silk-glide 19s ease-in-out infinite!important;
+}
+body:not(.d2-live-dark) .d2-line-card::after,
+body:not(.d2-live-dark) .d2-mini-kpi::after,
+body:not(.d2-live-dark) .d2-ref-kpi::after,
+body:not(.d2-live-dark) .wp-kpis .wp-card::after,
+body:not(.d2-live-dark) .line-performance-card::after,
+body:not(.d2-live-dark) .line-scorecard::after,
+body:not(.d2-live-dark) .line-kpi-card::after {
+  content:""!important;
+  position:absolute!important;
+  inset:0!important;
+  z-index:0!important;
+  pointer-events:none!important;
+  border-radius:inherit!important;
+  background:linear-gradient(165deg,rgba(255,255,255,.22),transparent 38%,transparent 78%,rgba(148,163,184,.055))!important;
+}
+body:not(.d2-live-dark) .d2-line-card>*,
+body:not(.d2-live-dark) .d2-mini-kpi>*,
+body:not(.d2-live-dark) .d2-ref-kpi>*,
+body:not(.d2-live-dark) .wp-kpis .wp-card>*,
+body:not(.d2-live-dark) .line-performance-card>*,
+body:not(.d2-live-dark) .line-scorecard>*,
+body:not(.d2-live-dark) .line-kpi-card>* {
+  position:relative!important;
+  z-index:1!important;
+}
+body:not(.d2-live-dark) .d2-line-card:hover,
+body:not(.d2-live-dark) .d2-mini-kpi:hover,
+body:not(.d2-live-dark) .d2-ref-kpi:hover,
+body:not(.d2-live-dark) .wp-kpis .wp-card:hover,
+body:not(.d2-live-dark) .line-performance-card:hover,
+body:not(.d2-live-dark) .line-scorecard:hover,
+body:not(.d2-live-dark) .line-kpi-card:hover {
+  border-color:rgba(148,163,184,.58)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.98),0 8px 20px rgba(71,85,105,.12),0 0 15px rgba(203,213,225,.16)!important;
+  transform:translateY(-2px)!important;
+}
+@keyframes d2-light-card-silk-glide {
+  0% {background-position:0 0,-125% 50%;opacity:.48}
+  48% {opacity:.88}
+  100% {background-position:0 0,125% 50%;opacity:.48}
+}
+@media(prefers-reduced-motion:reduce) {
+  body:not(.d2-live-dark) .d2-line-card::before,
+  body:not(.d2-live-dark) .d2-mini-kpi::before,
+  body:not(.d2-live-dark) .d2-ref-kpi::before,
+  body:not(.d2-live-dark) .wp-kpis .wp-card::before,
+  body:not(.d2-live-dark) .line-performance-card::before,
+  body:not(.d2-live-dark) .line-scorecard::before,
+  body:not(.d2-live-dark) .line-kpi-card::before {animation:none!important;background-position:0 0,50% 50%!important}
+  body:not(.d2-live-dark) .d2-line-card:hover,
+  body:not(.d2-live-dark) .d2-mini-kpi:hover,
+  body:not(.d2-live-dark) .d2-ref-kpi:hover,
+  body:not(.d2-live-dark) .wp-kpis .wp-card:hover,
+  body:not(.d2-live-dark) .line-performance-card:hover,
+  body:not(.d2-live-dark) .line-scorecard:hover,
+  body:not(.d2-live-dark) .line-kpi-card:hover {transform:none!important}
+}
