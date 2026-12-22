@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}Dress II Sewing Performance{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}?v=20261222a">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}?v=20261222b">
   {% block extra_css %}{% endblock %}
 </head>
 <body class="{% block body_class %}dash-page d2-ref-page{% endblock %}">
@@ -153,10 +153,23 @@
         if (persist) writeStorage(collapsed);
       };
 
-      // Inisialisasi state awal sidebar di desktop
-      if (readStorage()) {
+      // Preferensi collapse hanya berlaku di desktop. Drawer mobile
+      // harus selalu memakai lebar penuh agar label menu tetap terlihat.
+      if (isMobile()) {
+        shell.classList.remove("sidebar-collapsed");
+      } else if (readStorage()) {
         setCollapsed(true, false);
       }
+
+      window.addEventListener("resize", () => {
+        if (isMobile()) {
+          shell.classList.remove("sidebar-collapsed");
+          if (collapseBtn) collapseBtn.setAttribute("aria-pressed", "false");
+        } else if (shell.classList.contains("drawer-open")) {
+          setDrawerOpen(false);
+          if (readStorage()) setCollapsed(true, false);
+        }
+      });
 
       collapseBtn?.addEventListener("click", (e) => {
         e.preventDefault();
