@@ -4,11 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}Dress II Sewing Performance{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}?v=20261222b">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}?v=20261222c">
   {% block extra_css %}{% endblock %}
 </head>
 <body class="{% block body_class %}dash-page d2-ref-page{% endblock %}">
   {% set ep = request.endpoint or '' %}
+
+  <button type="button" class="d2-global-theme-toggle" id="d2ThemeToggle" aria-label="Aktifkan dark mode" title="Ganti ke dark mode"><span class="d2-global-theme-icon" aria-hidden="true">☾</span></button>
 
   <div class="d2-ref-shell" id="d2RefShell">
     <!-- Sidebar Navigasi -->
@@ -206,6 +208,28 @@
         if (!isMobile() && shell.classList.contains("drawer-open")) {
           setDrawerOpen(false);
         }
+      });
+    })();
+  </script>
+  <script>
+    (() => {
+      const key = "d2_live_pulse_theme";
+      const button = document.getElementById("d2ThemeToggle");
+      const icon = button?.querySelector(".d2-global-theme-icon");
+      const apply = (dark, save = false) => {
+        document.body.classList.toggle("d2-live-dark", dark);
+        if (icon) icon.textContent = dark ? "☀" : "☾";
+        if (button) {
+          button.setAttribute("aria-label", dark ? "Aktifkan light mode" : "Aktifkan dark mode");
+          button.title = dark ? "Ganti ke light mode" : "Ganti ke dark mode";
+        }
+        if (save) { try { localStorage.setItem(key, dark ? "dark" : "light"); } catch (_) {} }
+      };
+      let dark = false;
+      try { dark = localStorage.getItem(key) === "dark"; } catch (_) {}
+      apply(dark);
+      button?.addEventListener("click", () => {
+        apply(!document.body.classList.contains("d2-live-dark"), true);
       });
     })();
   </script>
