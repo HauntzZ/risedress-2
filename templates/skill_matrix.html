@@ -1,81 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Skill Matrix · Dress 2
-<script>
-(() => {
-  const grid = document.getElementById("sm-card-grid");
-  if (!grid) return;
-  const form = document.querySelector(".sm-filters");
-  const search = form?.querySelector('input[name="q"]');
-  const lineSelect = form?.querySelector('select[name="line"]');
-  const fmt = (value) => new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 }).format(value);
-  const make = (tag, className, value) => {
-    const el = document.createElement(tag);
-    if (className) el.className = className;
-    if (value !== undefined) el.textContent = value;
-    return el;
-  };
-  const render = (operators) => {
-    const counts = {A:0, B:0, C:0};
-    operators.forEach(op => { if (counts[op.grade] !== undefined) counts[op.grade]++; });
-    document.getElementById("sm-total").textContent = fmt(operators.length);
-    document.getElementById("sm-total-label").textContent = fmt(operators.length);
-    document.getElementById("sm-grade-a").textContent = fmt(counts.A);
-    document.getElementById("sm-grade-b").textContent = fmt(counts.B);
-    document.getElementById("sm-grade-c").textContent = fmt(counts.C);
-    const query = (search?.value || "").trim().toLocaleLowerCase("id-ID");
-    const selectedLine = lineSelect?.value || "ALL";
-    const visible = operators.filter(op =>
-      (!query || String(op.name || "").toLocaleLowerCase("id-ID").includes(query)) &&
-      (selectedLine === "ALL" || String(op.line_code || "").toUpperCase() === selectedLine)
-    );
-    document.getElementById("sm-shown").textContent = fmt(visible.length);
-    document.getElementById("sm-result-count").textContent = fmt(visible.length) + " hasil";
-    grid.replaceChildren();
-    if (!visible.length) {
-      const empty = make("div", "sm-empty sm-empty-grid");
-      empty.append(make("span", "", "⌕"), make("strong", "", "Operator belum ditemukan"), make("small", "", "Ubah filter line atau kata kunci pencarian."));
-      grid.append(empty);
-      return;
-    }
-    visible.forEach(op => {
-      const grade = String(op.grade || "C").toLowerCase();
-      const card = make("article", "sm-operator-card grade-card-" + grade);
-      const top = make("div", "sm-card-top");
-      top.append(make("h3", "", op.name || "-"), make("span", "sm-grade grade-" + grade, "Grade " + String(op.grade || "-")));
-      const metric = make("div", "sm-card-metric");
-      const smv = Number(op.smv);
-      metric.append(make("strong", "", Number.isFinite(smv) ? smv.toFixed(2) : "0.00"), make("span", "", "menit SMV"));
-      const divider = make("div", "sm-card-divider");
-      const meta = make("div", "sm-card-meta");
-      meta.append(make("span", "sm-process-label", "Proses"), make("strong", "", op.process || "Belum diisi"));
-      const footer = make("div", "sm-card-footer");
-      footer.append(make("span", "sm-line-pill", "Line " + (op.line_code || "-")));
-      card.append(top, metric, divider, meta, footer);
-      grid.append(card);
-    });
-  };
-  let busy = false;
-  const refresh = async () => {
-    if (busy || document.visibilityState === "hidden") return;
-    busy = true;
-    try {
-      const response = await fetch("/api/skill-matrix-data", {cache:"no-store", headers:{"Accept":"application/json"}});
-      if (!response.ok) throw new Error("Live data unavailable");
-      const payload = await response.json();
-      if (payload.success && Array.isArray(payload.operators)) render(payload.operators);
-    } catch (_) {
-      // Keep the last successfully rendered directory if the network is temporarily unavailable.
-    } finally {
-      busy = false;
-    }
-  };
-  search?.addEventListener("input", () => refresh());
-  lineSelect?.addEventListener("change", () => refresh());
-  window.setInterval(refresh, 5000);
-  document.addEventListener("visibilitychange", refresh);
-  refresh();
-})();
-</script>
+
 
 {% endblock %}
 {% block extra_css %}
@@ -179,4 +104,80 @@
     <div class="sm-footnote">Urutan ditampilkan berdasarkan Grade A, B, lalu C; di dalam setiap grade, SMV tertinggi ditampilkan lebih dahulu. Grade A &gt; 1,00 menit · B 0,60–1,00 menit · C &lt; 0,60 menit.</div>
   </section>
 </main>
+<script>
+(() => {
+  const grid = document.getElementById("sm-card-grid");
+  if (!grid) return;
+  const form = document.querySelector(".sm-filters");
+  const search = form?.querySelector('input[name="q"]');
+  const lineSelect = form?.querySelector('select[name="line"]');
+  const fmt = (value) => new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 }).format(value);
+  const make = (tag, className, value) => {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (value !== undefined) el.textContent = value;
+    return el;
+  };
+  const render = (operators) => {
+    const counts = {A:0, B:0, C:0};
+    operators.forEach(op => { if (counts[op.grade] !== undefined) counts[op.grade]++; });
+    document.getElementById("sm-total").textContent = fmt(operators.length);
+    document.getElementById("sm-total-label").textContent = fmt(operators.length);
+    document.getElementById("sm-grade-a").textContent = fmt(counts.A);
+    document.getElementById("sm-grade-b").textContent = fmt(counts.B);
+    document.getElementById("sm-grade-c").textContent = fmt(counts.C);
+    const query = (search?.value || "").trim().toLocaleLowerCase("id-ID");
+    const selectedLine = lineSelect?.value || "ALL";
+    const visible = operators.filter(op =>
+      (!query || String(op.name || "").toLocaleLowerCase("id-ID").includes(query)) &&
+      (selectedLine === "ALL" || String(op.line_code || "").toUpperCase() === selectedLine)
+    );
+    document.getElementById("sm-shown").textContent = fmt(visible.length);
+    document.getElementById("sm-result-count").textContent = fmt(visible.length) + " hasil";
+    grid.replaceChildren();
+    if (!visible.length) {
+      const empty = make("div", "sm-empty sm-empty-grid");
+      empty.append(make("span", "", "⌕"), make("strong", "", "Operator belum ditemukan"), make("small", "", "Ubah filter line atau kata kunci pencarian."));
+      grid.append(empty);
+      return;
+    }
+    visible.forEach(op => {
+      const grade = String(op.grade || "C").toLowerCase();
+      const card = make("article", "sm-operator-card grade-card-" + grade);
+      const top = make("div", "sm-card-top");
+      top.append(make("h3", "", op.name || "-"), make("span", "sm-grade grade-" + grade, "Grade " + String(op.grade || "-")));
+      const metric = make("div", "sm-card-metric");
+      const smv = Number(op.smv);
+      metric.append(make("strong", "", Number.isFinite(smv) ? smv.toFixed(2) : "0.00"), make("span", "", "menit SMV"));
+      const divider = make("div", "sm-card-divider");
+      const meta = make("div", "sm-card-meta");
+      meta.append(make("span", "sm-process-label", "Proses"), make("strong", "", op.process || "Belum diisi"));
+      const footer = make("div", "sm-card-footer");
+      footer.append(make("span", "sm-line-pill", "Line " + (op.line_code || "-")));
+      card.append(top, metric, divider, meta, footer);
+      grid.append(card);
+    });
+  };
+  let busy = false;
+  const refresh = async () => {
+    if (busy || document.visibilityState === "hidden") return;
+    busy = true;
+    try {
+      const response = await fetch("/api/skill-matrix-data", {cache:"no-store", headers:{"Accept":"application/json"}});
+      if (!response.ok) throw new Error("Live data unavailable");
+      const payload = await response.json();
+      if (payload.success && Array.isArray(payload.operators)) render(payload.operators);
+    } catch (_) {
+      // Keep the last successfully rendered directory if the network is temporarily unavailable.
+    } finally {
+      busy = false;
+    }
+  };
+  search?.addEventListener("input", () => refresh());
+  lineSelect?.addEventListener("change", () => refresh());
+  window.setInterval(refresh, 5000);
+  document.addEventListener("visibilitychange", refresh);
+  refresh();
+})();
+</script>
 {% endblock %}
