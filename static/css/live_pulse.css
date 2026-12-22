@@ -943,3 +943,33 @@ body.d2-live-dark,.d2-live-dark .d2-ref-shell,.d2-live-dark .d2-ref-main{backgro
 .d2-live-dark .d2-ref-table tfoot td{background:#20334b!important;color:#edf5ff!important}
 .d2-live-dark .d2-theme-toggle{background:#1b2b41;border-color:#415872;color:#f8d477}
 @media(prefers-reduced-motion:reduce){.d2-card-live-dot{animation:none}}
+
+
+/* Keep wallpaper visible on Live Pulse: this page's dark theme uses a
+   higher-specificity solid background rule, so explicitly restore the layers. */
+.d2-ref-main{
+  background-color:#e8eff7!important;
+  background-image:
+    radial-gradient(ellipse 42% 55% at 12% 22%,rgba(70,151,221,.40) 0%,rgba(105,174,231,.18) 34%,transparent 72%),
+    radial-gradient(ellipse 34% 48% at 82% 78%,rgba(38,112,190,.28) 0%,rgba(112,174,225,.12) 42%,transparent 76%),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.24) 0 1px,transparent 1px 26px),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.24) 0 1px,transparent 1px 26px),
+    linear-gradient(135deg,#e8eff7 0%,#dceaf7 42%,#c8def2 72%,#e8eff7 100%)!important;
+  background-size:150% 150%,145% 145%,26px 26px,26px 26px,100% 100%!important;
+  background-position:0% 10%,100% 90%,0 0,0 0,0 0!important;
+  background-attachment:fixed!important;
+  animation:d2-main-pixel-drift 26s ease-in-out infinite alternate!important;
+}
+body.d2-live-dark .d2-ref-main{
+  background-color:#08111f!important;
+  background-image:
+    radial-gradient(ellipse 70% 85% at 18% 12%,rgba(36,93,151,.42) 0%,transparent 72%),
+    radial-gradient(ellipse 58% 78% at 84% 82%,rgba(28,64,113,.45) 0%,transparent 72%),
+    linear-gradient(112deg,transparent 4%,rgba(74,139,199,.08) 15%,rgba(164,207,244,.18) 19%,rgba(46,104,160,.10) 24%,transparent 33%),
+    linear-gradient(76deg,transparent 20%,rgba(27,76,129,.26) 31%,rgba(141,190,228,.16) 36%,rgba(35,86,140,.18) 42%,transparent 53%),
+    repeating-linear-gradient(104deg,transparent 0 8%,rgba(163,207,241,.035) 9%,rgba(205,229,248,.12) 9.4%,rgba(71,132,187,.055) 10.2%,transparent 12.5%),
+    linear-gradient(180deg,#08111f 0%,#101f33 48%,#091625 100%)!important;
+  background-size:150% 150%,150% 150%,220% 220%,230% 230%,190% 190%,100% 100%!important;
+  background-position:0% 0%,100% 100%,0% 50%,100% 40%,0% 50%,0 0!important;
+  animation:d2-main-silk-flow 30s ease-in-out infinite alternate!important;
+}
