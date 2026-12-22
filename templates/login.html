@@ -65,7 +65,11 @@
     <div class="auth-panel">
       <div class="login-heading">
         <div class="login-icon" aria-hidden="true">🔐</div>
-        {% if request.args.get('next') == url_for('admin_finishing') %}
+        {% if request.args.get('next') == url_for('skill_matrix_input') %}
+        <p class="eyebrow">IE D2 ACCESS</p>
+        <h1>Masuk IE D2</h1>
+        <p class="subcopy">Gunakan akun Dhio untuk mengelola data operator dan Skill Matrix Dress 2.</p>
+        {% elif request.args.get('next') == url_for('admin_finishing') %}
         <p class="eyebrow">ADMIN FINISHING ACCESS</p>
         <h1>Masuk Admin Finishing</h1>
         <p class="subcopy">
