@@ -87,6 +87,7 @@
     <div class="d2-line-manager-panel" id="lineManagerPanel" hidden>
       <form method="post" action="{{ url_for('admin_live_pulse', date=today_iso) }}" class="d2-add-line-form">
         <input type="hidden" name="action" value="add_line">
+        <input type="hidden" name="tanggal" value="{{ today_iso }}">
         <label for="newLineCode">Tambah line baru</label>
         <input id="newLineCode" name="new_line_code" class="d2-input" placeholder="Contoh: 14A" maxlength="12" required>
         <button type="submit" class="d2-btn-save-all">Tambah Line</button>
@@ -95,6 +96,7 @@
         {% for item in line_master_all|default([]) %}
         <form method="post" action="{{ url_for('admin_live_pulse', date=today_iso) }}" class="d2-line-manager-item">
           <input type="hidden" name="action" value="toggle_line">
+          <input type="hidden" name="tanggal" value="{{ today_iso }}">
           <input type="hidden" name="line_code" value="{{ item.line_code }}">
           <input type="hidden" name="is_active" value="{{ 'false' if item.is_active else 'true' }}">
           <span>Line {{ item.line_code }}</span>
@@ -114,7 +116,7 @@
         <div>STYLE</div>
         <div>DAILY PLAN</div>
         <div>WORK PLAN</div>
-        <div>WORKING MIN</div>
+        <div>WORK MIN</div>
         <div>START TIME</div>
         <div>SHIFT</div>
         <div>ACTUAL KUMULATIF</div>
