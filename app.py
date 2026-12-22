@@ -1191,7 +1191,7 @@ def skill_matrix():
         )
         operators = _supabase_rest(
             "d2_skill_matrix_public",
-            query="select=id,name,process,smv,line_code,grade&order=name.asc",
+            query="select=id,name,process,smv,line_code,grade",
         ) or []
     except Exception:
         app.logger.exception("Skill Matrix load failed")
@@ -1211,6 +1211,15 @@ def skill_matrix():
     if search_name:
         needle = search_name.casefold()
         visible = [row for row in visible if needle in str(row.get("name") or "").casefold()]
+
+    grade_order = {"A": 0, "B": 1, "C": 2}
+    visible.sort(
+        key=lambda row: (
+            grade_order.get(str(row.get("grade") or "").upper(), 3),
+            -float(row.get("smv") or 0),
+            str(row.get("name") or "").casefold(),
+        )
+    )
 
     return render_template(
         "skill_matrix.html",
