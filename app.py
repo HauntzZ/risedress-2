@@ -534,7 +534,7 @@ def load_excel_import_inputs():
     month_start = today.replace(day=1).isoformat()
     return _supabase_rest(
         "daily_output_excel_imports",
-        query="select=production_date,line_code,plan_pcs,actual_pcs&production_date=gte." + month_start
+        query="select=production_date,line_code,plan_pcs,actual_pcs,updated_at&production_date=gte." + month_start
         + "&production_date=lte." + today.isoformat() + "&order=production_date.asc,line_code.asc",
     ) or []
 
@@ -550,9 +550,13 @@ def apply_daily_output_inputs(data):
     for row in imported_rows:
         key = (str(row.get("production_date") or "")[:10], str(row.get("line_code") or "").strip().upper())
         merged[key] = row
+    # A later manual edit may override an imported value; older manual drafts
+    # must not overwrite the newly uploaded workbook.
     for row in manual_rows:
         key = (str(row.get("production_date") or "")[:10], str(row.get("line_code") or "").strip().upper())
-        merged[key] = row
+        existing = merged.get(key)
+        if existing is None or str(row.get("updated_at") or "") > str(existing.get("updated_at") or ""):
+            merged[key] = row
 
     rows = list(merged.values())
     line_totals = {}
@@ -708,7 +712,7 @@ def load_manual_output_inputs():
     month_end = today.isoformat()
     return _supabase_rest(
         "daily_output_manual_inputs",
-        query="select=production_date,line_code,plan_pcs,actual_pcs&production_date=gte." + month_start
+        query="select=production_date,line_code,plan_pcs,actual_pcs,updated_at&production_date=gte." + month_start
         + "&production_date=lte." + month_end + "&order=production_date.asc,line_code.asc",
     ) or []
 
@@ -1016,7 +1020,8 @@ def input_harian():
                 if not user_id:
                     raise RuntimeError("Sesi login tidak valid. Silakan login ulang.")
                 import_rows = parse_daily_performance_workbook(uploaded.stream)
-                payload = [{**row, "created_by": user_id} for row in import_rows]
+                uploaded_at = datetime.now(WIB).isoformat()
+                payload = [{**row, "created_by": user_id, "updated_at": uploaded_at} for row in import_rows]
                 _supabase_rest(
                     "daily_output_excel_imports",
                     method="POST",
@@ -1063,6 +1068,7 @@ def input_harian():
                         "plan_pcs": plan_pcs,
                         "actual_pcs": actual_pcs,
                         "created_by": user_id,
+                        "updated_at": datetime.now(WIB).isoformat(),
                     },
                     prefer="resolution=merge-duplicates,return=minimal",
                 )
