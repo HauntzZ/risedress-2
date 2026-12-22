@@ -659,6 +659,8 @@ def parse_daily_performance_workbook(file_obj):
             raw_date = ws_actual.cell(row_idx, 2).value
             if raw_date is None:
                 continue
+            if isinstance(raw_date, str) and raw_date.strip().upper() in {"TOTAL", "TOTAL MTD", "GRAND TOTAL"}:
+                continue
             if isinstance(raw_date, datetime):
                 production_date = raw_date.date().isoformat()
             else:
