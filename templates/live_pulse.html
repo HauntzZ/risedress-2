@@ -113,36 +113,10 @@
       <span class="d2-meta-chip d2-live-dot">Live Summary</span>
     </div>
 
-    <div class="d2-pulse-grid">
-      <div class="d2-budget-box">
-        <div class="d2-budget-top">
-          <span>Daily Achievement</span>
-          <strong id="pulseAchText">{{ "{:.0f}%".format(today_ach) }}</strong>
-        </div>
-        <div class="d2-budget-bar">
-          <i id="pulseAchBar" data-width="{{ [today_ach, 100] | min | round(1) }}"></i>
-        </div>
-        <small id="pulseRatioText">{{ "{:,.0f}".format(today_act).replace(",", ".") }} / {{ "{:,.0f}".format(today_plan).replace(",", ".") }} pcs hari ini</small>
-      </div>
-
-      <div class="d2-pulse-highlights">
-        <div class="d2-pulse-item">
-          <div>
-            <strong>Best Line Achievement</strong>
-            <span>Tertinggi terhadap target</span>
-          </div>
-          <span class="d2-badge st ok" id="bestLineBadge">{{ best_line_label }}</span>
-        </div>
-        <div class="d2-pulse-item">
-          <div>
-            <strong>On Track vs Needs Attention</strong>
-            <span>Status line aktif hari ini</span>
-          </div>
-          <span class="d2-badge st warn" id="statusSummaryBadge">
-            {{ ns_cards.ok_count }} OK · {{ ns_cards.warn_count }} Follow-up
-          </span>
-        </div>
-      </div>
+    <div class="d2-pulse-grid d2-pulse-grid-visual">
+      <div class="d2-achievement-panel"><div class="d2-donut" id="pulseDonut" style="--ach-pct: {{ [today_ach, 100] | min }}%"><div class="d2-donut-center"><strong id="pulseAchText">{{ "{:.0f}%".format(today_ach) }}</strong><span>PLAN ACHIEVED</span></div></div><div class="d2-donut-caption" id="pulseRatioText">{{ "{:,.0f}".format(today_act).replace(",", ".") }} / {{ "{:,.0f}".format(today_plan).replace(",", ".") }} PCS</div></div>
+      <div class="d2-pulse-highlights"><div class="d2-pulse-item"><div><strong>Best Line Achievement</strong><span>Tertinggi terhadap target</span></div><span class="d2-badge st ok" id="bestLineBadge">{{ best_line_label }}</span></div><div class="d2-pulse-item"><div><strong>On Track · Needs Attention</strong><span>Status line aktif hari ini</span></div><span class="d2-badge st warn" id="statusSummaryBadge">{{ ns_cards.ok_count }} OK · {{ ns_cards.warn_count }} Follow-up</span></div></div>
+      <div class="d2-realtime-panel"><div class="d2-realtime-head"><div><strong>Real-Time Overview</strong><span>Hourly production · PCS</span></div><span class="d2-meta-chip d2-live-dot">LIVE</span></div><div class="d2-realtime-chart"><svg id="realtimeChartSvg" viewBox="0 0 560 150" role="img" aria-label="Grafik plan dan actual produksi per jam"><text x="280" y="76" text-anchor="middle" class="d2-chart-empty">Menunggu data produksi per jam</text></svg></div><div class="d2-chart-legend"><span><i class="plan"></i> Plan</span><span><i class="actual"></i> Actual</span></div></div>
     </div>
 
     <div class="d2-mini-kpis">
@@ -442,6 +416,8 @@
         elVar.classList.toggle("is-neg", variance < 0);
       }
       if (elAchText) elAchText.textContent = `${Math.round(ach)}%`;
+      const donut = document.getElementById("pulseDonut");
+      if (donut) donut.style.setProperty("--ach-pct", `${Math.max(0, Math.min(100, ach)).toFixed(1)}%`);
       if (elAchBar) elAchBar.style.width = `${Math.max(0, Math.min(100, ach)).toFixed(1)}%`;
       if (elRatio) elRatio.textContent = `${fmtId(a)} / ${fmtId(p)} pcs hari ini`;
       if (elLastSync) {
@@ -449,6 +425,27 @@
       }
     };
 
+    const renderRealtimeOverview = (hourly) => {
+      const svg = document.getElementById("realtimeChartSvg");
+      if (!svg) return;
+      const grouped = new Map();
+      (Array.isArray(hourly) ? hourly : []).forEach((h) => {
+        const hour = Number(h.jam_ke || 0); if (!hour) return;
+        const v = grouped.get(hour) || {plan:0, actual:0};
+        v.plan += Number(h.work_plan || 0); v.actual += Number(h.actual_pcs || 0); grouped.set(hour,v);
+      });
+      const rows=[...grouped.entries()].sort((a,b)=>a[0]-b[0]);
+      if(!rows.length){svg.innerHTML='<text x="280" y="76" text-anchor="middle" class="d2-chart-empty">Belum ada data produksi per jam</text>';return;}
+      const W=560,H=150,L=42,R=12,T=12,B=26,iw=W-L-R,ih=H-T-B;
+      const max=Math.max(1,...rows.flatMap(([,v])=>[v.plan,v.actual]))*1.12;
+      const x=i=>L+(rows.length===1?iw/2:i*iw/(rows.length-1)), y=v=>T+ih-(v/max)*ih;
+      const path=k=>rows.map(([,v],i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(v[k]).toFixed(1)).join(" ");
+      let out="";
+      [0,.25,.5,.75,1].forEach(p=>{const yy=T+ih-p*ih;out+='<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" class="d2-chart-grid"/><text x="'+(L-8)+'" y="'+(yy+3)+'" text-anchor="end" class="d2-chart-axis">'+Math.round(max*p).toLocaleString("id-ID")+'</text>';});
+      out+='<path d="'+path("plan")+'" class="d2-chart-line plan"/><path d="'+path("actual")+'" class="d2-chart-line actual"/>';
+      rows.forEach(([h,v],i)=>{out+='<circle cx="'+x(i)+'" cy="'+y(v.plan)+'" r="3" class="d2-chart-dot plan"/><circle cx="'+x(i)+'" cy="'+y(v.actual)+'" r="3" class="d2-chart-dot actual"/><text x="'+x(i)+'" y="'+(H-7)+'" text-anchor="middle" class="d2-chart-axis">J'+h+'</text>';});
+      svg.innerHTML=out;
+    };
     const renderHourlyVariance = (rows) => {
       const tbody = document.getElementById("hourlyVarianceBody");
       const cumEl = document.getElementById("hourlyCumulativeVar");
@@ -670,10 +667,12 @@
           renderHourlyVariance(data.hourly_variance);
         }
         renderSchedulesIntoCards(data.schedules || [], data.hourly || []);
+        renderRealtimeOverview(data.hourly || []);
       } catch (_) {}
     };
 
     window.d2ApplyPulseKpi = applyPulseKpi;
+    renderRealtimeOverview([]);
     syncLivePulse();
     setInterval(syncLivePulse, 10 * 1000);
   })();
