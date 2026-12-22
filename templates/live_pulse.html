@@ -2,7 +2,7 @@
 {% block title %}Live Pulse - Dress II Sewing Performance{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/live_pulse.css') }}?v=20261222d">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/live_pulse.css') }}?v=20261222e">
 {% endblock %}
 
 {% block content %}
@@ -150,7 +150,7 @@
         {% set state = ('is-ok' if r.pct >= 100 else ('is-warn' if r.pct >= 75 else 'is-bad')) if r.has_data else 'is-empty' %}
         <article class="d2-line-card {{ 'is-empty' if not r.has_data else '' }}" data-line-slot="{{ r.line }}">
           <div class="d2-line-top">
-            <strong>Line {{ r.line }}</strong>
+            <strong><i class="d2-card-live-dot" aria-label="Live"></i>Line {{ r.line }}</strong>
             <span title="{{ r.chief }}">{{ r.chief }}</span>
           </div>
           <div class="d2-line-num">{{ "{:,.0f}".format(r.actual).replace(",", ".") if r.has_data else '-' }}</div>
@@ -309,6 +309,7 @@
       </div>
     </article>
   </section>
+  <button type="button" class="d2-theme-toggle" id="d2ThemeToggle" aria-label="Aktifkan dark mode" title="Ganti tema"><span class="d2-theme-icon" aria-hidden="true">☾</span></button>
 </main>
 
 <script>
@@ -358,6 +359,27 @@
 
     toggleBtn?.addEventListener("click", () => {
       setExpanded(Boolean(moreCards?.hidden));
+    });
+
+    // Theme preference is local to each visitor/browser.
+    const themeButton = document.getElementById("d2ThemeToggle");
+    const themeIcon = themeButton?.querySelector(".d2-theme-icon");
+    const themeKey = "d2_live_pulse_theme";
+    const applyTheme = (theme, persist = true) => {
+      const dark = theme === "dark";
+      document.body.classList.toggle("d2-live-dark", dark);
+      if (themeIcon) themeIcon.textContent = dark ? "☀" : "☾";
+      if (themeButton) {
+        themeButton.setAttribute("aria-label", dark ? "Aktifkan light mode" : "Aktifkan dark mode");
+        themeButton.title = dark ? "Ganti ke light mode" : "Ganti ke dark mode";
+      }
+      if (persist) { try { localStorage.setItem(themeKey, dark ? "dark" : "light"); } catch (_) {} }
+    };
+    let savedTheme = "light";
+    try { savedTheme = localStorage.getItem(themeKey) === "dark" ? "dark" : "light"; } catch (_) {}
+    applyTheme(savedTheme, false);
+    themeButton?.addEventListener("click", () => {
+      applyTheme(document.body.classList.contains("d2-live-dark") ? "light" : "dark");
     });
 
     // Jam real-time (WIB)
@@ -530,7 +552,7 @@
         return `
           <article class="d2-line-card is-empty" data-line-slot="${esc(r.line)}">
             <div class="d2-line-top">
-              <strong>Line ${esc(r.line)}</strong>
+              <strong><i class="d2-card-live-dot" aria-label="Live"></i>Line ${esc(r.line)}</strong>
               <span>-</span>
             </div>
             <div class="d2-line-num">-</div>
