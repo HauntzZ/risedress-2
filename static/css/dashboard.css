@@ -679,3 +679,18 @@
     transform: translateX(0) !important;
   }
 }
+
+
+/* Shared light/dark theme control and global dark surfaces across every menu */
+.d2-global-theme-toggle{position:fixed!important;right:14px!important;bottom:14px!important;z-index:10050!important;width:40px!important;height:40px!important;border:1px solid #cbd8e5!important;border-radius:50%!important;display:grid!important;place-items:center!important;background:rgba(255,255,255,.96)!important;color:#244b6b!important;box-shadow:0 3px 12px rgba(20,45,70,.2)!important;cursor:pointer!important;font-size:20px!important;line-height:1!important}
+.d2-global-theme-toggle:hover{transform:translateY(-2px)}
+.d2-live-dark.d2-ref-page,.d2-live-dark .d2-ref-main{background:#0c1422!important;color:#e6edf5!important}
+.d2-live-dark .d2-ref-main{color:#e6edf5!important}
+.d2-live-dark .d2-ref-main .card,.d2-live-dark .d2-ref-main .panel,.d2-live-dark .d2-ref-main .dashboard-card,.d2-live-dark .d2-ref-main .content-card,.d2-live-dark .d2-ref-main .chart-card,.d2-live-dark .d2-ref-main .table-container,.d2-live-dark .d2-ref-main .kpi-card,.d2-live-dark .d2-ref-main .stat-card,.d2-live-dark .d2-ref-main .summary-card,.d2-live-dark .d2-ref-main .section-card{background:#17263a!important;border-color:#34475e!important;color:#e5edf6!important;box-shadow:none!important}
+.d2-live-dark .d2-ref-main h1,.d2-live-dark .d2-ref-main h2,.d2-live-dark .d2-ref-main h3,.d2-live-dark .d2-ref-main h4,.d2-live-dark .d2-ref-main strong,.d2-live-dark .d2-ref-main label{color:#e6edf5}
+.d2-live-dark .d2-ref-main p,.d2-live-dark .d2-ref-main small,.d2-live-dark .d2-ref-main .text-muted,.d2-live-dark .d2-ref-main .subtitle{color:#a9bbcf}
+.d2-live-dark .d2-ref-main table{color:#dce6f0}
+.d2-live-dark .d2-ref-main th{background:#20334b!important;color:#d8e5f2!important;border-color:#34475e!important}
+.d2-live-dark .d2-ref-main td{background:#17263a!important;color:#dce6f0!important;border-color:#2d4057!important}
+.d2-live-dark .d2-ref-main input,.d2-live-dark .d2-ref-main select,.d2-live-dark .d2-ref-main textarea{background:#101d2e!important;color:#e6edf5!important;border-color:#40546c!important}
+.d2-live-dark .d2-global-theme-toggle{background:#1b2b41!important;border-color:#415872!important;color:#f8d477!important}
