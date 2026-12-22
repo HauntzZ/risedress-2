@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}Dress II Sewing Performance{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}?v=20261222d">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}?v=20261222e">
   {% block extra_css %}{% endblock %}
 </head>
 <body class="{% block body_class %}dash-page d2-ref-page{% endblock %}">
@@ -216,6 +216,11 @@
       const key = "d2_live_pulse_theme";
       const button = document.getElementById("d2ThemeToggle");
       const icon = button?.querySelector(".d2-global-theme-icon");
+      const realtimeClock = document.querySelector(".d2-clock-pill");
+      if (button && realtimeClock && !button.classList.contains("d2-theme-inline")) {
+        realtimeClock.insertAdjacentElement("afterend", button);
+        button.classList.add("d2-theme-inline");
+      }
       const apply = (dark, save = false) => {
         document.body.classList.toggle("d2-live-dark", dark);
         if (icon) icon.textContent = dark ? "☀" : "☾";
