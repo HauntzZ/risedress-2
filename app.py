@@ -785,7 +785,7 @@ def build_live_pulse_payload(tanggal: str | None = None):
 
 @app.route("/")
 def index():
-    return redirect(url_for("dashboard"))
+    return redirect(url_for("live_pulse"))
 
 
 @app.route("/dashboard")
