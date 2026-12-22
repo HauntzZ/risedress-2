@@ -35,9 +35,9 @@ def _weekly_payload(raw_month=None):
     weeks = []
     for week_no in range(1, week_count + 1):
         start_day = 1 if week_no == 1 else 1 + (week_no - 1) * 7 - first_weekday
-        end_day = min(last_day, start_day + (5 if week_no > 1 or first_weekday < 6 else 0))
+        end_day = min(last_day, start_day + 6)
         if week_no == 1:
-            end_day = min(last_day, 6 - first_weekday)
+            end_day = min(last_day, 7 - first_weekday)
         start_date = date(year, month, start_day)
         end_date = date(year, month, max(start_day, end_day))
         weeks.append({
