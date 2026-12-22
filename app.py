@@ -550,6 +550,32 @@ def build_live_pulse_payload(tanggal: str | None = None):
     kpi["plan_per_day"] = sum(_num(s.get("daily_plan"), 0) for s in latest_schedule_by_line.values())
     kpi["act_per_day"] = sum(actual_by_line.values())
 
+    # Header period follows the selected/latest production input date.
+    # Count only lines with a positive daily budget and working days in the
+    # selected month (Monday-Saturday; Sunday is the regular weekly off day).
+    target_dt = datetime.strptime(target_date, "%Y-%m-%d").date()
+    month_names = (
+        "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+        "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
+    )
+    month_start = target_dt.replace(day=1)
+    if target_dt.month == 12:
+        next_month = target_dt.replace(year=target_dt.year + 1, month=1, day=1)
+    else:
+        next_month = target_dt.replace(month=target_dt.month + 1, day=1)
+    month_end = next_month - timedelta(days=1)
+    working_days = sum(
+        1 for offset in range((month_end - month_start).days + 1)
+        if (month_start + timedelta(days=offset)).weekday() != 6
+    )
+    budget_line_count = sum(
+        1 for s in latest_schedule_by_line.values()
+        if _num(s.get("daily_plan"), 0) > 0
+    )
+    kpi["periode_label"] = f"01 – {target_dt.day:02d} {month_names[target_dt.month - 1]} {target_dt.year}"
+    kpi["no_of_line"] = budget_line_count
+    kpi["hari_kerja"] = working_days
+
     by_code = {}
     for code, s in latest_schedule_by_line.items():
         by_code[code] = {
