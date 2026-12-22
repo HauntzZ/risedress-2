@@ -112,24 +112,65 @@ def _supabase_json_request(url: str, headers: dict, payload: dict | None = None)
         raise RuntimeError("Supabase authentication service is unavailable") from None
 
 
+def _refresh_supabase_session() -> bool:
+    """Refresh the user's Supabase access token when the stored JWT expires."""
+    supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    publishable_key = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "")
+    refresh_token = session.get("supabase_refresh_token")
+    if not supabase_url or not publishable_key or not refresh_token:
+        return False
+    url = f"{supabase_url}/auth/v1/token?grant_type=refresh_token"
+    headers = {"apikey": publishable_key, "Content-Type": "application/json"}
+    try:
+        refreshed = _supabase_json_request(url, headers, {"refresh_token": refresh_token})
+        access_token = refreshed.get("access_token")
+        new_refresh_token = refreshed.get("refresh_token")
+        if not access_token:
+            return False
+        session["supabase_access_token"] = access_token
+        if new_refresh_token:
+            session["supabase_refresh_token"] = new_refresh_token
+        session.modified = True
+        return True
+    except Exception as exc:
+        app.logger.warning("Supabase session refresh failed: %s", exc)
+        return False
+
+
 def _supabase_rest(table: str, method: str = "GET", query: str = "", payload=None, prefer: str = ""):
     supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
     publishable_key = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "")
     if not supabase_url or not publishable_key:
         raise RuntimeError("Supabase backend configuration is incomplete")
     url = f"{supabase_url}/rest/v1/{table}" + (f"?{query}" if query else "")
-    headers = {"apikey": publishable_key, "Authorization": f"Bearer {session.get('supabase_access_token') or publishable_key}", "Content-Type": "application/json"}
-    if prefer:
-        headers["Prefer"] = prefer
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
-    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+
+    def make_request():
+        headers = {
+            "apikey": publishable_key,
+            "Authorization": f"Bearer {session.get('supabase_access_token') or publishable_key}",
+            "Content-Type": "application/json",
+        }
+        if prefer:
+            headers["Prefer"] = prefer
+        return urllib.request.Request(url, data=data, headers=headers, method=method)
+
     try:
-        with urllib.request.urlopen(req, timeout=15) as response:
+        try:
+            response = urllib.request.urlopen(make_request(), timeout=15)
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:500]
+            if exc.code != 401 or not session.get("supabase_refresh_token") or not _refresh_supabase_session():
+                app.logger.error("Supabase %s %s failed (%s): %s", method, table, exc.code, detail)
+                raise RuntimeError(f"Supabase database rejected the request ({exc.code})") from None
+            app.logger.info("Supabase session refreshed after expired JWT; retrying %s %s", method, table)
+            response = urllib.request.urlopen(make_request(), timeout=15)
+        with response:
             raw = response.read().decode("utf-8")
             return json.loads(raw) if raw else None
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")[:500]
-        app.logger.error("Supabase %s %s failed (%s): %s", method, table, exc.code, detail)
+        app.logger.error("Supabase %s %s retry failed (%s): %s", method, table, exc.code, detail)
         raise RuntimeError(f"Supabase database rejected the request ({exc.code})") from None
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
         app.logger.error("Supabase connection failed: %s", exc)
@@ -706,6 +747,7 @@ def login():
         session["user_email"] = profile.get("email", login_email)
         session["user_role"] = profile["role"]
         session["supabase_access_token"] = access_token
+        session["supabase_refresh_token"] = auth_user.get("refresh_token", "")
 
         next_url = next_param if _is_safe_url(next_param) else pending_next_url
         session.pop("next_url", None)
@@ -725,6 +767,7 @@ def logout():
     session.pop("user_id", None)
     session.pop("username", None)
     session.pop("supabase_access_token", None)
+    session.pop("supabase_refresh_token", None)
     session.permanent = False
     flash("Sesi input telah ditutup.", "success")
     return redirect(url_for("dashboard"))
