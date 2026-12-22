@@ -1166,5 +1166,137 @@ def api_weekly_shipment_save():
 
 
 
+# ---------------- Skill Matrix ----------------
+
+@app.route("/ie-d2-login")
+def ie_d2_login():
+    # IE D2 always starts from a fresh login session.
+    session.clear()
+    return redirect(url_for("login", next=url_for("skill_matrix_input")))
+
+
+@app.route("/skill-matrix")
+def skill_matrix():
+    try:
+        lines = _supabase_rest(
+            "d2_skill_matrix_lines",
+            query="select=line_code,is_active&is_active=eq.true&order=line_code.asc",
+        ) or []
+        operators = _supabase_rest(
+            "d2_skill_matrix_public",
+            query="select=id,name,process,smv,line_code,grade&order=name.asc",
+        ) or []
+    except Exception:
+        app.logger.exception("Skill Matrix load failed")
+        flash("Data Skill Matrix belum dapat dimuat. Silakan refresh.", "error")
+        lines, operators = [], []
+
+    selected_line = request.args.get("line", "ALL").strip().upper() or "ALL"
+    search_name = request.args.get("q", "").strip()
+    total = len(operators)
+    grade_counts = {
+        grade: sum(1 for row in operators if row.get("grade") == grade)
+        for grade in ("A", "B", "C")
+    }
+    visible = operators
+    if selected_line != "ALL":
+        visible = [row for row in visible if str(row.get("line_code") or "").upper() == selected_line]
+    if search_name:
+        needle = search_name.casefold()
+        visible = [row for row in visible if needle in str(row.get("name") or "").casefold()]
+
+    return render_template(
+        "skill_matrix.html",
+        lines=lines,
+        operators=visible,
+        total=total,
+        grade_counts=grade_counts,
+        selected_line=selected_line,
+        search_name=search_name,
+        can_manage=session.get("user_role") == "admin",
+    )
+
+
+@app.route("/skill-matrix/input", methods=["GET", "POST"])
+@role_required("admin")
+def skill_matrix_input():
+    if request.method == "POST":
+        action = request.form.get("action", "add_operator")
+        try:
+            if action == "add_line":
+                line_code = request.form.get("line_code", "").strip().upper()
+                if not line_code or len(line_code) > 20:
+                    raise ValueError("Nama line wajib diisi (maksimal 20 karakter).")
+                _supabase_rest(
+                    "d2_skill_matrix_lines",
+                    "POST",
+                    "on_conflict=line_code",
+                    [{"line_code": line_code, "is_active": True}],
+                    "resolution=merge-duplicates,return=minimal",
+                )
+                flash(f"Line {line_code} berhasil ditambahkan/diaktifkan.", "success")
+            elif action == "toggle_line":
+                line_code = request.form.get("line_code", "").strip().upper()
+                active = request.form.get("is_active") == "true"
+                if not line_code:
+                    raise ValueError("Line tidak valid.")
+                _supabase_rest(
+                    "d2_skill_matrix_lines",
+                    "PATCH",
+                    "line_code=eq." + quote(line_code, safe=""),
+                    {"is_active": active},
+                    "return=minimal",
+                )
+                flash(f"Status Line {line_code} berhasil diperbarui.", "success")
+            else:
+                name = request.form.get("name", "").strip()
+                nik = request.form.get("nik", "").strip()
+                process = request.form.get("process", "").strip()
+                line_code = request.form.get("line_code", "").strip().upper()
+                raw_smv = request.form.get("smv", "").strip().replace(",", ".")
+                if not all((name, nik, process, line_code, raw_smv)):
+                    raise ValueError("Nama, NIK, Proses, Line, dan SMV wajib diisi.")
+                smv = float(raw_smv)
+                if not math.isfinite(smv) or smv <= 0:
+                    raise ValueError("SMV harus berupa angka lebih besar dari 0.")
+                active_lines = _supabase_rest(
+                    "d2_skill_matrix_lines",
+                    query="select=line_code&line_code=eq." + quote(line_code, safe="") + "&is_active=eq.true&limit=1",
+                ) or []
+                if not active_lines:
+                    raise ValueError("Line tidak ditemukan atau sedang nonaktif.")
+                _supabase_rest(
+                    "d2_skill_matrix_operators",
+                    "POST",
+                    payload=[{
+                        "name": name,
+                        "nik": nik,
+                        "process": process,
+                        "smv": round(smv, 3),
+                        "line_code": line_code,
+                        "created_by": session.get("user_id"),
+                        "updated_at": datetime.now(WIB).isoformat(),
+                    }],
+                    prefer="return=minimal",
+                )
+                grade = "A" if smv > 1 else ("B" if smv >= 0.6 else "C")
+                flash(f"Operator {name} berhasil disimpan sebagai Grade {grade}.", "success")
+        except ValueError as exc:
+            flash(str(exc), "error")
+        except Exception as exc:
+            app.logger.exception("Skill Matrix save failed")
+            message = str(exc)
+            if "409" in message or "duplicate" in message.lower() or "23505" in message:
+                message = "NIK sudah terdaftar. Periksa kembali NIK operator."
+            flash(f"Gagal menyimpan data: {message}", "error")
+        return redirect(url_for("skill_matrix_input"))
+
+    lines = _supabase_rest(
+        "d2_skill_matrix_lines",
+        query="select=line_code,is_active&order=line_code.asc",
+    ) or []
+    return render_template("skill_matrix_input.html", lines=lines)
+
+
 if __name__ == "__main__":
     app.run(debug=True)
