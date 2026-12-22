@@ -528,6 +528,177 @@ def load_excel_dashboard():
         wb.close()
 
 
+def load_excel_import_inputs():
+    """Read the latest normalized daily rows imported from the Excel workbook."""
+    today = datetime.now(WIB).date()
+    month_start = today.replace(day=1).isoformat()
+    return _supabase_rest(
+        "daily_output_excel_imports",
+        query="select=production_date,line_code,plan_pcs,actual_pcs&production_date=gte." + month_start
+        + "&production_date=lte." + today.isoformat() + "&order=production_date.asc,line_code.asc",
+    ) or []
+
+
+def apply_daily_output_inputs(data):
+    """Use workbook imports as the authoritative daily source; manual rows override matching date/line."""
+    imported_rows = load_excel_import_inputs()
+    manual_rows = load_manual_output_inputs()
+    if not imported_rows:
+        return apply_manual_output_inputs(data)
+
+    merged = {}
+    for row in imported_rows:
+        key = (str(row.get("production_date") or "")[:10], str(row.get("line_code") or "").strip().upper())
+        merged[key] = row
+    for row in manual_rows:
+        key = (str(row.get("production_date") or "")[:10], str(row.get("line_code") or "").strip().upper())
+        merged[key] = row
+
+    rows = list(merged.values())
+    line_totals = {}
+    by_date = {}
+    for row in rows:
+        code = str(row.get("line_code") or "").strip().upper()
+        plan = _num(row.get("plan_pcs"), 0)
+        actual = _num(row.get("actual_pcs"), 0)
+        totals = line_totals.setdefault(code, {"plan": 0.0, "actual": 0.0})
+        totals["plan"] += plan
+        totals["actual"] += actual
+
+        production_date = str(row.get("production_date") or "")[:10]
+        if len(production_date) == 10:
+            daily = by_date.setdefault(production_date, {"plan": 0.0, "actual": 0.0})
+            daily["plan"] += plan
+            daily["actual"] += actual
+
+    for line in data.get("lines", []):
+        code = str(line.get("line") or "").strip().upper()
+        totals = line_totals.get(code, {"plan": 0.0, "actual": 0.0})
+        line["plan_mtd"] = totals["plan"]
+        line["actual_mtd"] = totals["actual"]
+        line["variance"] = totals["actual"] - totals["plan"]
+        line["ach"] = totals["actual"] / totals["plan"] if totals["plan"] > 0 else 0
+
+    data["kpi"]["plan_mtd"] = sum(x["plan"] for x in by_date.values())
+    data["kpi"]["actual_mtd"] = sum(x["actual"] for x in by_date.values())
+    data["kpi"]["net_var_mtd"] = data["kpi"]["actual_mtd"] - data["kpi"]["plan_mtd"]
+    data["kpi"]["ach_mtd"] = data["kpi"]["actual_mtd"] / data["kpi"]["plan_mtd"] if data["kpi"]["plan_mtd"] > 0 else 0
+    if by_date:
+        latest_date = max(by_date)
+        data["kpi"]["plan_per_day"] = by_date[latest_date]["plan"]
+        data["kpi"]["act_per_day"] = by_date[latest_date]["actual"]
+
+    trend_by_day = {int(x.get("tgl", 0)): x for x in data.setdefault("trend", [])}
+    for production_date, totals in by_date.items():
+        day = int(production_date[-2:])
+        point = trend_by_day.get(day)
+        if point:
+            point["plan"] = totals["plan"]
+            point["actual"] = totals["actual"]
+        else:
+            point = {"tgl": day, "plan": totals["plan"], "actual": totals["actual"]}
+            data["trend"].append(point)
+            trend_by_day[day] = point
+    data["trend"].sort(key=lambda x: int(x.get("tgl", 0)))
+    return data
+
+
+def _excel_number(value, label):
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    if isinstance(value, bool):
+        raise ValueError(f"{label}: nilai boolean tidak valid.")
+    try:
+        if isinstance(value, str):
+            raw = value.strip().replace(" ", "").replace("\u00a0", "")
+            if "," in raw and "." in raw:
+                if raw.rfind(",") > raw.rfind("."):
+                    raw = raw.replace(".", "").replace(",", ".")
+                else:
+                    raw = raw.replace(",", "")
+            elif "," in raw:
+                raw = raw.replace(",", ".")
+            number = float(raw)
+        else:
+            number = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{label}: nilai '{value}' bukan angka.") from None
+    if not math.isfinite(number) or number < 0:
+        raise ValueError(f"{label}: angka harus valid dan tidak boleh negatif.")
+    return number
+
+
+def parse_daily_performance_workbook(file_obj):
+    """Parse INPUT_PLAN and INPUT_ACTUAL without attempting to parse formula cells as user input."""
+    try:
+        wb = openpyxl.load_workbook(file_obj, data_only=True, read_only=True)
+    except Exception:
+        raise ValueError("File Excel tidak dapat dibaca. Pastikan formatnya .xlsx yang valid.") from None
+    try:
+        required = {"INPUT_PLAN", "INPUT_ACTUAL"}
+        missing = required.difference(wb.sheetnames)
+        if missing:
+            raise ValueError("Sheet wajib tidak ditemukan: " + ", ".join(sorted(missing)))
+
+        ws_plan = wb["INPUT_PLAN"]
+        ws_actual = wb["INPUT_ACTUAL"]
+        line_cols = []
+        for col in range(5, 22):
+            plan_line = str(ws_plan.cell(5, col).value or "").strip().upper()
+            actual_line = str(ws_actual.cell(5, col).value or "").strip().upper()
+            if not plan_line and not actual_line:
+                continue
+            if not plan_line or plan_line != actual_line:
+                raise ValueError(f"Header line tidak sama pada kolom {col}.")
+            line_cols.append((col, plan_line))
+        if not line_cols:
+            raise ValueError("Header line pada INPUT_PLAN / INPUT_ACTUAL tidak ditemukan.")
+
+        parsed = []
+        for row_idx in range(6, max(ws_plan.max_row, ws_actual.max_row) + 1):
+            raw_date = ws_actual.cell(row_idx, 2).value
+            if raw_date is None:
+                continue
+            if isinstance(raw_date, datetime):
+                production_date = raw_date.date().isoformat()
+            else:
+                try:
+                    production_date = datetime.strptime(str(raw_date).strip()[:10], "%Y-%m-%d").date().isoformat()
+                except ValueError:
+                    raise ValueError(f"Baris {row_idx}: tanggal produksi tidak valid.") from None
+
+            actual_values = []
+            for col, code in line_cols:
+                actual_values.append((col, code, ws_actual.cell(row_idx, col).value))
+            has_actual = any(v is not None and (not isinstance(v, str) or v.strip()) for _, _, v in actual_values)
+            if not has_actual:
+                continue
+
+            plan_date = ws_plan.cell(row_idx, 2).value
+            if isinstance(plan_date, datetime):
+                plan_date = plan_date.date().isoformat()
+            elif plan_date is not None:
+                plan_date = str(plan_date).strip()[:10]
+            if plan_date and plan_date != production_date:
+                raise ValueError(f"Baris {row_idx}: tanggal INPUT_PLAN dan INPUT_ACTUAL tidak sama.")
+
+            for col, code, actual_raw in actual_values:
+                plan_raw = ws_plan.cell(row_idx, col).value
+                plan = _excel_number(plan_raw, f"INPUT_PLAN {production_date} Line {code}")
+                actual = _excel_number(actual_raw, f"INPUT_ACTUAL {production_date} Line {code}")
+                parsed.append({
+                    "production_date": production_date,
+                    "line_code": code,
+                    "plan_pcs": plan or 0,
+                    "actual_pcs": actual or 0,
+                })
+        if not parsed:
+            raise ValueError("Tidak ditemukan baris actual yang sudah diinput pada INPUT_ACTUAL.")
+        return parsed
+    finally:
+        wb.close()
+
+
 def load_manual_output_inputs():
     """Read manual daily Plan/Actual rows from the isolated test Supabase table."""
     today = datetime.now(WIB).date()
@@ -695,12 +866,11 @@ def index():
 @app.route("/dashboard")
 def dashboard():
     data = load_excel_dashboard()
-    # Merge daily manual inputs from Supabase into the dashboard view.
-    # Keep workbook-backed sections intact and apply manual rows on top.
+    # Merge imported workbook rows and manual inputs from Supabase.
     try:
-        data = apply_manual_output_inputs(data)
+        data = apply_daily_output_inputs(data)
     except Exception:
-        app.logger.exception("Unable to merge manual daily output into dashboard")
+        app.logger.exception("Unable to merge daily output inputs into dashboard")
 
     # Temporary presentation override requested for the management presentation.
     # This does not modify stored Supabase or workbook records. Trend chart data
@@ -835,6 +1005,36 @@ def input_harian():
     data = load_excel_dashboard()
 
     if request.method == "POST":
+        uploaded = request.files.get("excel_file")
+        if uploaded is not None:
+            try:
+                if not uploaded.filename or not uploaded.filename.lower().endswith(".xlsx"):
+                    raise ValueError("Pilih file Excel dengan format .xlsx.")
+                user_id = session.get("user_id")
+                if not user_id:
+                    raise RuntimeError("Sesi login tidak valid. Silakan login ulang.")
+                import_rows = parse_daily_performance_workbook(uploaded.stream)
+                payload = [{**row, "created_by": user_id} for row in import_rows]
+                _supabase_rest(
+                    "daily_output_excel_imports",
+                    method="POST",
+                    query="on_conflict=production_date,line_code",
+                    payload=payload,
+                    prefer="resolution=merge-duplicates,return=minimal",
+                )
+                dates = sorted({row["production_date"] for row in import_rows})
+                flash(
+                    f"Upload berhasil: {len(import_rows)} data line dari {len(dates)} tanggal "
+                    f"({dates[0]} s.d. {dates[-1]}) telah diperbarui di dashboard.",
+                    "success",
+                )
+            except ValueError as exc:
+                flash(str(exc), "error")
+            except Exception as exc:
+                app.logger.exception("Daily performance Excel import failed")
+                flash(f"Upload Excel gagal disimpan: {exc}", "error")
+            return redirect(url_for("input_harian"))
+
         if request.form.get("input_method") == "manual":
             try:
                 production_date = datetime.strptime(
