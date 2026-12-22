@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Weekly Performance - Dress II Sewing Performance{% endblock %}
+{% block body_class %}dash-page d2-ref-page{% endblock %}
+{% block extra_css %}
+<style>
+.wp-wrap{padding:26px 30px 36px;max-width:1600px;margin:0 auto;color:#172b4d}
+.wp-head{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+.wp-head-left{display:flex;align-items:center;gap:14px}
+.wp-burger{border:0;border-radius:10px;background:#eaf2ff;color:#123b70;padding:10px 13px;font-size:18px;cursor:pointer}
+.wp-eyebrow{margin:0 0 5px;color:#64748b;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.wp-head h1{margin:0;color:#102f57;font-size:clamp(24px,3vw,32px);letter-spacing:-.03em}
+.wp-sub{margin:6px 0 0;color:#64748b;font-size:13px}
+.wp-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.wp-month{border:1px solid #d8e2ef;border-radius:10px;padding:9px 12px;background:#fff;color:#1e293b;font:600 13px inherit}
+.wp-updated{font-size:11px;color:#64748b}
+.wp-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.wp-card{background:#fff;border:1px solid #e3eaf3;border-radius:15px;box-shadow:0 5px 18px rgba(15,45,85,.045);padding:18px}
+.wp-kpi-label{color:#64748b;font-size:12px;font-weight:700;margin-bottom:10px}
+.wp-kpi-value{font-size:clamp(23px,2.2vw,30px);font-weight:800;letter-spacing:-.035em;color:#123b70;font-variant-numeric:tabular-nums}
+.wp-kpi-note{margin-top:6px;color:#8492a6;font-size:11px}
+.wp-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,.9fr);gap:16px;margin-bottom:16px}
+.wp-card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.wp-card-head h2{margin:0;font-size:15px;color:#183b65}
+.wp-legend{display:flex;gap:14px;color:#64748b;font-size:11px}
+.wp-legend i{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:5px}
+.wp-chart{height:300px;position:relative}
+.wp-table-wrap{overflow:auto}
+.wp-table{width:100%;border-collapse:collapse;min-width:600px;font-size:12px}
+.wp-table th{background:#f4f7fb;color:#52657f;text-align:right;padding:12px 13px;font-size:10px;text-transform:uppercase;letter-spacing:.05em}
+.wp-table th:first-child,.wp-table td:first-child{text-align:left}
+.wp-table td{padding:13px;border-bottom:1px solid #edf1f6;text-align:right;font-variant-numeric:tabular-nums}
+.wp-table tr:last-child td{border-bottom:0}
+.wp-table .total td{background:#f6f9fd;font-weight:800;color:#123b70}
+.wp-ach{font-weight:800}
+.wp-good{color:#15803d}.wp-warn{color:#b45309}.wp-bad{color:#dc2626}
+.wp-empty{padding:28px;text-align:center;color:#64748b;font-size:13px}
+.wp-foot{margin-top:13px;color:#94a3b8;font-size:11px}
+@media(max-width:1050px){.wp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.wp-grid{grid-template-columns:1fr}}
+@media(max-width:620px){.wp-wrap{padding:18px 13px 28px}.wp-kpis{gap:9px}.wp-card{padding:14px}.wp-kpi-value{font-size:22px}.wp-chart{height:250px}}
+</style>
+{% endblock %}
+{% block content %}
+<main class="wp-wrap">
+  <header class="wp-head">
+    <div class="wp-head-left">
+      <button type="button" class="wp-burger" data-d2-toggle aria-label="Buka atau sembunyikan menu" aria-expanded="false">☰</button>
+      <div>
+        <p class="wp-eyebrow">Dress II Sewing · Production Control</p>
+        <h1>Weekly Production Performance</h1>
+        <p class="wp-sub">Weekly Plan vs Actual · data otomatis dari Excel Sewing Dashboard Input</p>
+      </div>
+    </div>
+    <div class="wp-actions">
+      <label for="wpMonth" class="wp-updated">Period</label>
+      <input id="wpMonth" class="wp-month" type="month" value="{{ selected_month }}">
+      <span class="wp-updated" id="wpUpdated">Loading data…</span>
+    </div>
+  </header>
+
+  <section class="wp-kpis" aria-label="Weekly performance summary">
+    <article class="wp-card"><div class="wp-kpi-label">Cumulative Plan</div><div class="wp-kpi-value" id="wpPlan">–</div><div class="wp-kpi-note">Total plan for selected month</div></article>
+    <article class="wp-card"><div class="wp-kpi-label">Cumulative Actual</div><div class="wp-kpi-value" id="wpActual">–</div><div class="wp-kpi-note">Total actual output from Excel input</div></article>
+    <article class="wp-card"><div class="wp-kpi-label">Achievement</div><div class="wp-kpi-value" id="wpAchievement">–</div><div class="wp-kpi-note">Actual ÷ Plan</div></article>
+    <article class="wp-card"><div class="wp-kpi-label">Net Variance</div><div class="wp-kpi-value" id="wpVariance">–</div><div class="wp-kpi-note">Actual − Plan (pcs)</div></article>
+  </section>
+
+  <section class="wp-grid">
+    <article class="wp-card">
+      <div class="wp-card-head"><h2>Weekly Plan vs Actual</h2><div class="wp-legend"><span><i style="background:#2563eb"></i>Actual</span><span><i style="background:#e28a31"></i>Plan</span></div></div>
+      <div class="wp-chart"><canvas id="wpChart"></canvas></div>
+    </article>
+    <article class="wp-card">
+      <div class="wp-card-head"><h2>Weekly Achievement</h2></div>
+      <div class="wp-chart"><canvas id="wpAchChart"></canvas></div>
+    </article>
+  </section>
+
+  <section class="wp-card">
+    <div class="wp-card-head"><h2>Weekly Performance Detail</h2><span class="wp-updated" id="wpRows">0 imported rows</span></div>
+    <div class="wp-table-wrap">
+      <table class="wp-table">
+        <thead><tr><th>Week / Period</th><th>Plan (pcs)</th><th>Actual (pcs)</th><th>Variance (pcs)</th><th>Achievement</th></tr></thead>
+        <tbody id="wpTable"><tr><td colspan="5" class="wp-empty">Loading weekly data…</td></tr></tbody>
+      </table>
+    </div>
+    <p class="wp-foot">Plan dan Actual diambil dari hasil upload Excel pada menu Sewing Dashboard Input. Tidak ada input manual atau database input terpisah pada menu ini.</p>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const fmt = (v) => Math.round(Number(v || 0)).toLocaleString("en-US");
+  const pct = (v) => v == null ? "–" : (Number(v) * 100).toFixed(1) + "%";
+  let planChart = null, achChart = null;
+  async function load() {
+    const month = $("wpMonth").value;
+    $("wpUpdated").textContent = "Refreshing…";
+    try {
+      const response = await fetch("/api/weekly-performance?month=" + encodeURIComponent(month), {cache:"no-store"});
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const data = await response.json();
+      if (data.ok === false) throw new Error(data.error || "Data unavailable");
+      $("wpPlan").textContent = fmt(data.kpi.plan);
+      $("wpActual").textContent = fmt(data.kpi.actual);
+      $("wpAchievement").textContent = pct(data.kpi.achievement);
+      $("wpVariance").textContent = (data.kpi.variance > 0 ? "+" : "") + fmt(data.kpi.variance);
+      $("wpVariance").className = "wp-kpi-value " + (data.kpi.variance < 0 ? "wp-bad" : "wp-good");
+      $("wpUpdated").textContent = data.updated_at ? "Source updated: " + new Date(data.updated_at).toLocaleString("id-ID") : "No upload timestamp";
+      $("wpRows").textContent = fmt(data.source_rows) + " imported line-day rows";
+      const weeks = data.weeks || [];
+      $("wpTable").innerHTML = weeks.length ? weeks.map(w => {
+        const cls = w.achievement == null ? "" : w.achievement >= 1 ? "wp-good" : w.achievement >= .95 ? "wp-warn" : "wp-bad";
+        return '<tr><td><b>Week ' + w.week + '</b><br><small>' + w.label + '</small></td><td>' + fmt(w.plan) + '</td><td>' + fmt(w.actual) + '</td><td class="' + (w.variance < 0 ? "wp-bad" : "wp-good") + '">' + (w.variance > 0 ? "+" : "") + fmt(w.variance) + '</td><td class="wp-ach ' + cls + '">' + pct(w.achievement) + '</td></tr>';
+      }).join("") + '<tr class="total"><td>TOTAL</td><td>' + fmt(data.kpi.plan) + '</td><td>' + fmt(data.kpi.actual) + '</td><td>' + (data.kpi.variance > 0 ? "+" : "") + fmt(data.kpi.variance) + '</td><td>' + pct(data.kpi.achievement) + '</td></tr>' : '<tr><td colspan="5" class="wp-empty">No Excel input found for this period.</td></tr>';
+      if (typeof Chart !== "undefined") {
+        if (planChart) planChart.destroy();
+        if (achChart) achChart.destroy();
+        const labels = weeks.map(w => "Week " + w.week);
+        planChart = new Chart($("wpChart"), {type:"bar",data:{labels,datasets:[
+          {label:"Actual",data:weeks.map(w=>w.actual),backgroundColor:"#2563eb",borderRadius:5},
+          {label:"Plan",data:weeks.map(w=>w.plan),backgroundColor:"#e28a31",borderRadius:5}
+        ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom"}},scales:{y:{beginAtZero:true}}}});
+        achChart = new Chart($("wpAchChart"), {type:"bar",data:{labels,datasets:[
+          {label:"Achievement",data:weeks.map(w=>w.achievement == null ? 0 : Number((w.achievement*100).toFixed(1))),backgroundColor:weeks.map(w=>w.achievement == null ? "#cbd5e1" : w.achievement >= 1 ? "#16a34a" : w.achievement >= .95 ? "#e59a32" : "#dc5a5a"),borderRadius:5}
+        ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,suggestedMax:110,ticks:{callback:v=>v+"%"}}}}});
+      }
+    } catch (error) {
+      $("wpUpdated").textContent = "Data load failed";
+      $("wpTable").innerHTML = '<tr><td colspan="5" class="wp-empty">Unable to load weekly performance data. Please refresh or contact IE.</td></tr>';
+      console.error("Weekly Performance:", error);
+    }
+  }
+  $("wpMonth").addEventListener("change", load);
+  load();
+  setInterval(load, 60000);
+})();
+</script>
+{% endblock %}
