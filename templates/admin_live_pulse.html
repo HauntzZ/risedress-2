@@ -7,12 +7,12 @@
 {% endblock %}
 
 {% block content %}
-{% set line_slots = [
-  '1', '2', '3A', '3B',
-  '4A', '4B', '5', '8A',
-  '8B', '9A', '9B', '11A',
-  '11B', '12A', '12B', '13A'
-] %}
+{% set line_slots = line_slots if line_slots is defined else [] %}
+{% set previous_map = {} %}
+{% for ps in previous_schedules|default([]) %}
+  {% set pcode = (ps.line_code or '')|string|trim|upper %}
+  {% if pcode %}{% set _ = previous_map.update({pcode: ps}) %}{% endif %}
+{% endfor %}
 
 {% set sched_map = {} %}
 {% if schedules is defined %}
@@ -82,11 +82,36 @@
     </div>
   </section>
 
+  <section class="d2-line-manager">
+    <button type="button" class="d2-line-manager-toggle" id="lineManagerToggle" aria-expanded="false">＋ Manage Line</button>
+    <div class="d2-line-manager-panel" id="lineManagerPanel" hidden>
+      <form method="post" action="{{ url_for('admin_live_pulse', date=today_iso) }}" class="d2-add-line-form">
+        <input type="hidden" name="action" value="add_line">
+        <label for="newLineCode">Tambah line baru</label>
+        <input id="newLineCode" name="new_line_code" class="d2-input" placeholder="Contoh: 14A" maxlength="12" required>
+        <button type="submit" class="d2-btn-save-all">Tambah Line</button>
+      </form>
+      <div class="d2-line-manager-list">
+        {% for item in line_master_all|default([]) %}
+        <form method="post" action="{{ url_for('admin_live_pulse', date=today_iso) }}" class="d2-line-manager-item">
+          <input type="hidden" name="action" value="toggle_line">
+          <input type="hidden" name="line_code" value="{{ item.line_code }}">
+          <input type="hidden" name="is_active" value="{{ 'false' if item.is_active else 'true' }}">
+          <span>Line {{ item.line_code }}</span>
+          <span class="d2-line-status {{ 'active' if item.is_active else 'inactive' }}">{{ 'Active' if item.is_active else 'Inactive' }}</span>
+          <button type="submit" class="d2-line-toggle-btn">{{ 'Nonaktifkan' if item.is_active else 'Aktifkan' }}</button>
+        </form>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
   <section class="d2-matrix-shell">
     <div class="d2-matrix-scroll">
       <div class="d2-matrix-head d2-matrix-no-jam">
         <div>LINE</div>
-        <div>BUYER / STYLE</div>
+        <div>BUYER</div>
+        <div>STYLE</div>
         <div>DAILY PLAN</div>
         <div>WORK PLAN</div>
         <div>WORKING MIN</div>
@@ -99,6 +124,7 @@
       <div class="d2-matrix-body" id="matrixBody">
         {% for code in line_slots %}
           {% set existing = sched_map.get(code, {}) %}
+          {% set yesterday = previous_map.get(code, {}) %}
           {% set cur_shift = (existing.shift or 'MORNING') | string | trim | upper %}
           {% set cum_val = latest_totals.get(code, 0) | float %}
           {% set next_jam = next_jams.get(code, 1) %}
@@ -113,15 +139,13 @@
               <small>{{ cur_shift }}</small>
             </div>
 
-            <div>
-              <input
-                type="text"
-                name="buyer_style"
-                class="d2-input"
-                value="{{ existing.buyer_style or '' }}"
-                placeholder="Buyer / Style"
-                aria-label="Buyer / Style Line {{ code }}"
-              >
+            <div class="d2-col-style">
+              <input type="text" name="buyer" class="d2-input" value="{{ existing.buyer or '' }}" placeholder="Buyer" aria-label="Buyer Line {{ code }}">
+              <label class="d2-chk"><input type="checkbox" class="copy-yesterday" data-target="buyer" data-value="{{ yesterday.buyer or '' }}"> Copy yesterday</label>
+            </div>
+            <div class="d2-col-style">
+              <input type="text" name="style" class="d2-input" value="{{ existing.style or (existing.buyer_style or '') }}" placeholder="Style" aria-label="Style Line {{ code }}">
+              <label class="d2-chk"><input type="checkbox" class="copy-yesterday" data-target="style" data-value="{{ yesterday.style or '' }}"> Copy yesterday</label>
             </div>
 
             <div>
@@ -202,6 +226,14 @@
 <script>
   (() => {
     const endpoint = "{{ url_for('admin_live_pulse') }}";
+    const lineToggle = document.getElementById("lineManagerToggle");
+    const linePanel = document.getElementById("lineManagerPanel");
+    lineToggle?.addEventListener("click", () => {
+      const opening = linePanel.hidden;
+      linePanel.hidden = !opening;
+      lineToggle.setAttribute("aria-expanded", String(opening));
+      lineToggle.textContent = opening ? "− Tutup Manage Line" : "＋ Manage Line";
+    });
     const globalDate = document.getElementById("globalProdDate");
     const saveAllBtn = document.getElementById("saveAllBtn");
     const dirtyCounter = document.getElementById("dirtyCounter");
@@ -236,6 +268,16 @@
     });
 
     rows.forEach((row) => {
+      row.querySelectorAll(".copy-yesterday").forEach((checkbox) => {
+        checkbox.addEventListener("change", () => {
+          if (!checkbox.checked) return;
+          const target = row.querySelector('[name="' + checkbox.dataset.target + '"]');
+          if (target) {
+            target.value = checkbox.dataset.value || "";
+            target.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+        });
+      });
       row.querySelectorAll("input, select").forEach((inp) => {
         if (inp.classList.contains("row-tanggal")) return;
         const markDirty = () => {
