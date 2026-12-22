@@ -200,9 +200,7 @@
 }
 
 .d2-ref-hero {
-  background:
-    linear-gradient(90deg, #0d3b75 0%, rgba(16, 69, 135, 0.88) 52%, rgba(25, 98, 178, 0.72) 100%),
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.04) 0 8px, transparent 8px 16px) !important;
+  background: linear-gradient(90deg, #0d3b75 0%, rgba(16, 69, 135, 0.88) 52%, rgba(25, 98, 178, 0.72) 100%) !important;
   color: #fff !important;
   border-radius: 12px !important;
   padding: 16px 20px !important;
@@ -780,10 +778,8 @@
   background-image:
     radial-gradient(ellipse 75% 120% at 8% 10%,rgba(95,165,230,.34),transparent 65%),
     radial-gradient(ellipse 70% 110% at 92% 90%,rgba(25,91,165,.42),transparent 68%),
-    repeating-linear-gradient(0deg,rgba(210,232,255,.10) 0 1px,transparent 1px 12px),
-    repeating-linear-gradient(90deg,rgba(210,232,255,.10) 0 1px,transparent 1px 12px),
     linear-gradient(135deg,#173e6d,#0b2b50 58%,#174879);
-  background-size:160% 160%,150% 150%,12px 12px,12px 12px,100% 100%;
+  background-size:160% 160%,150% 150%,100% 100%;
   animation:d2-nav-pixel-drift 24s ease-in-out infinite alternate,d2-nav-pixel-breathe 9s ease-in-out infinite;
 }
 .d2-ref-link::after{
