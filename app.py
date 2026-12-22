@@ -146,9 +146,13 @@ def _supabase_rest(table: str, method: str = "GET", query: str = "", payload=Non
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
 
     def make_request():
+        # Public read-only views may fall back to the publishable key when an
+        # old browser session has an expired JWT but no refresh token.
+        use_public_read = method.upper() == "GET" and session.get("supabase_public_read_fallback")
+        bearer = publishable_key if use_public_read else (session.get("supabase_access_token") or publishable_key)
         headers = {
             "apikey": publishable_key,
-            "Authorization": f"Bearer {session.get('supabase_access_token') or publishable_key}",
+            "Authorization": f"Bearer {bearer}",
             "Content-Type": "application/json",
         }
         if prefer:
@@ -160,11 +164,26 @@ def _supabase_rest(table: str, method: str = "GET", query: str = "", payload=Non
             response = urllib.request.urlopen(make_request(), timeout=15)
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")[:500]
-            if exc.code != 401 or not session.get("supabase_refresh_token") or not _refresh_supabase_session():
+            if exc.code != 401:
                 app.logger.error("Supabase %s %s failed (%s): %s", method, table, exc.code, detail)
                 raise RuntimeError(f"Supabase database rejected the request ({exc.code})") from None
-            app.logger.info("Supabase session refreshed after expired JWT; retrying %s %s", method, table)
-            response = urllib.request.urlopen(make_request(), timeout=15)
+
+            refreshed = bool(session.get("supabase_refresh_token")) and _refresh_supabase_session()
+            if refreshed:
+                session.pop("supabase_public_read_fallback", None)
+                app.logger.info("Supabase session refreshed after expired JWT; retrying %s %s", method, table)
+                response = urllib.request.urlopen(make_request(), timeout=15)
+            elif method.upper() == "GET":
+                # RLS explicitly permits anon SELECT on the public monitoring
+                # tables. Keep write requests authenticated; never downgrade them.
+                session["supabase_public_read_fallback"] = True
+                session.modified = True
+                app.logger.warning("Expired Supabase session has no usable refresh token; retrying public read for %s", table)
+                response = urllib.request.urlopen(make_request(), timeout=15)
+            else:
+                app.logger.error("Supabase %s %s failed (%s) and session refresh was unavailable: %s", method, table, exc.code, detail)
+                raise RuntimeError("Sesi login kedaluwarsa. Silakan login ulang untuk menyimpan data.") from None
+
         with response:
             raw = response.read().decode("utf-8")
             return json.loads(raw) if raw else None
