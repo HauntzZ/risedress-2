@@ -78,7 +78,7 @@
 
     <div class="sm-table-wrap">
       <table class="sm-table">
-        <thead><tr><th>Nama Operator</th><th>Grade</th><th>SMV</th><th>Nama Line</th><th>Proses</th></tr></thead>
+        <thead><tr><th>Nama Operator</th><th>Grade</th><th>SMV</th><th>Nama Line</th></tr></thead>
         <tbody>
           {% for op in operators %}
           <tr>
@@ -86,10 +86,9 @@
             <td><span class="sm-grade grade-{{ op.grade|lower }}">Grade {{ op.grade }}</span></td>
             <td class="sm-smv">{{ "%.2f"|format(op.smv|float) }} <small>min</small></td>
             <td><span class="sm-line-pill">Line {{ op.line_code }}</span></td>
-            <td class="sm-process">{{ op.process }}</td>
           </tr>
           {% else %}
-          <tr><td colspan="5">
+          <tr><td colspan="4">
             <div class="sm-empty"><span>⌕</span><strong>Operator belum ditemukan</strong><small>Ubah filter line atau kata kunci pencarian.</small></div>
           </td></tr>
           {% endfor %}
