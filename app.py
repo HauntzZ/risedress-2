@@ -1182,6 +1182,13 @@ def skill_matrix():
             "d2_skill_matrix_lines",
             query="select=line_code,is_active&is_active=eq.true&order=line_code.asc",
         ) or []
+        lines = sorted(
+            lines,
+            key=lambda row: (
+                int("".join(ch for ch in str(row.get("line_code") or "") if ch.isdigit()) or 0),
+                "".join(ch for ch in str(row.get("line_code") or "") if ch.isalpha()),
+            ),
+        )
         operators = _supabase_rest(
             "d2_skill_matrix_public",
             query="select=id,name,process,smv,line_code,grade&order=name.asc",
@@ -1295,6 +1302,13 @@ def skill_matrix_input():
         "d2_skill_matrix_lines",
         query="select=line_code,is_active&order=line_code.asc",
     ) or []
+    lines = sorted(
+        lines,
+        key=lambda row: (
+            int("".join(ch for ch in str(row.get("line_code") or "") if ch.isdigit()) or 0),
+            "".join(ch for ch in str(row.get("line_code") or "") if ch.isalpha()),
+        ),
+    )
     return render_template("skill_matrix_input.html", lines=lines)
 
 
