@@ -447,18 +447,30 @@
       }
     };
 
-    const renderRealtimeOverview = (hourly) => {
+    const renderRealtimeOverview = (hourly, schedules) => {
       const svg = document.getElementById("realtimeChartSvg");
       if (!svg) return;
       const grouped = new Map();
       (Array.isArray(hourly) ? hourly : []).forEach((h) => {
         const hour = Number(h.jam_ke || 0); if (!hour) return;
-        const v = grouped.get(hour) || {plan:0, actual:0};
-        v.plan += Number(h.work_plan || 0); v.actual += Number(h.actual_pcs || 0); grouped.set(hour,v);
+        const v = grouped.get(hour) || {actual:0};
+        // Actual is cumulative output for each line at the selected hour.
+        v.actual += Number(h.actual_pcs || 0);
+        grouped.set(hour,v);
       });
-      const rows=[...grouped.entries()].sort((a,b)=>a[0]-b[0]);
+      const scheduleRows = Array.isArray(schedules) ? schedules : [];
+      const hourlyPlanRate = scheduleRows.reduce((sum, s) => {
+        const dailyPlan = Number(s.daily_plan || 0);
+        const workingHours = Number(s.working_min || 0) > 0
+          ? Number(s.working_min) / 60
+          : Number(s.work_plan || 0);
+        return sum + (dailyPlan > 0 && workingHours > 0 ? dailyPlan / workingHours : 0);
+      }, 0);
+      const rows=[...grouped.entries()].sort((a,b)=>a[0]-b[0]).map(([hour,v])=>[
+        hour,{actual:v.actual,plan:hourlyPlanRate*hour}
+      ]);
       if(!rows.length){svg.innerHTML='<text x="280" y="76" text-anchor="middle" class="d2-chart-empty">Belum ada data produksi per jam</text>';return;}
-      const W=560,H=150,L=42,R=12,T=12,B=26,iw=W-L-R,ih=H-T-B;
+      const W=560,H=150,L=48,R=12,T=12,B=26,iw=W-L-R,ih=H-T-B;
       const max=Math.max(1,...rows.flatMap(([,v])=>[v.plan,v.actual]))*1.12;
       const x=i=>L+(rows.length===1?iw/2:i*iw/(rows.length-1)), y=v=>T+ih-(v/max)*ih;
       const path=k=>rows.map(([,v],i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(v[k]).toFixed(1)).join(" ");
@@ -468,6 +480,7 @@
       rows.forEach(([h,v],i)=>{out+='<circle cx="'+x(i)+'" cy="'+y(v.plan)+'" r="3" class="d2-chart-dot plan"/><circle cx="'+x(i)+'" cy="'+y(v.actual)+'" r="3" class="d2-chart-dot actual"/><text x="'+x(i)+'" y="'+(H-7)+'" text-anchor="middle" class="d2-chart-axis">J'+h+'</text>';});
       svg.innerHTML=out;
     };
+
     const renderHourlyVariance = (rows) => {
       const tbody = document.getElementById("hourlyVarianceBody");
       const cumEl = document.getElementById("hourlyCumulativeVar");
@@ -689,7 +702,7 @@
           renderHourlyVariance(data.hourly_variance);
         }
         renderSchedulesIntoCards(data.schedules || [], data.hourly || []);
-        renderRealtimeOverview(data.hourly || []);
+        renderRealtimeOverview(data.hourly || [], data.schedules || []);
       } catch (_) {}
     };
 
