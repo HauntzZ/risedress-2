@@ -215,6 +215,77 @@
     opacity: 0.7;
     text-transform: uppercase;
   }
+
+  /* Dashboard dark mode: replace bright light surfaces with a consistent deep-navy palette */
+  .d2-live-dark .d2-ref-wrap { color:#e6edf5!important; }
+  .d2-live-dark .d2-ref-hero {
+    background:linear-gradient(110deg,#14243a 0%,#1a304b 58%,#203b59 100%)!important;
+    border:1px solid #30465f!important;
+    box-shadow:0 8px 22px rgba(0,0,0,.28)!important;
+  }
+  .d2-live-dark .d2-clock-pill { background:#101d2e!important;border-color:#40546c!important;color:#e6edf5!important; }
+  .d2-live-dark .d2-ref-kpi,
+  .d2-live-dark .d2-ref-card,
+  .d2-live-dark .flash {
+    background:#17263a!important;border-color:#34475e!important;color:#e6edf5!important;
+    box-shadow:0 5px 16px rgba(0,0,0,.18)!important;
+  }
+  .d2-live-dark .d2-ref-kpi strong,
+  .d2-live-dark .d2-ref-donut-center strong,
+  .d2-live-dark .d2-ref-ring { color:#edf4fb!important; }
+  .d2-live-dark .d2-ref-kpi span,
+  .d2-live-dark .d2-ref-donut-center span,
+  .d2-live-dark .d2-ref-mini-leg,
+  .d2-live-dark .d2-ref-ring-wrap small { color:#a9bbcf!important; }
+  .d2-live-dark .d2-ref-kpi .ico.c-blue { background:#203b5c!important;color:#93c5fd!important; }
+  .d2-live-dark .d2-ref-kpi .ico.c-green { background:#173e38!important;color:#86efac!important; }
+  .d2-live-dark .d2-ref-kpi .ico.c-orange { background:#49351f!important;color:#fdba74!important; }
+  .d2-live-dark .d2-ref-kpi .ico.c-red { background:#482a32!important;color:#fca5a5!important; }
+  .d2-live-dark .d2-ref-kpi .ico.c-purple { background:#3d2c55!important;color:#d8b4fe!important; }
+  .d2-live-dark .d2-ref-card-head h2,
+  .d2-live-dark .d2-ref-matrix-bar h2 { color:#dceafe!important; }
+  .d2-live-dark .d2-ref-table-wrap { border-color:#34475e!important; }
+  .d2-live-dark .d2-ref-table th { background:#20334b!important;color:#dce8f5!important;border-color:#34475e!important; }
+  .d2-live-dark .d2-ref-table td { background:#17263a!important;color:#dce6f0!important;border-color:#2d4057!important; }
+  .d2-live-dark .d2-ref-controls input,
+  .d2-live-dark .d2-ref-controls select { background:#101d2e!important;color:#e6edf5!important;border-color:#40546c!important; }
+  .d2-live-dark .tag.ok,.d2-live-dark .st.ok { background:#174536!important;color:#a7f3d0!important; }
+  .d2-live-dark .tag.warn,.d2-live-dark .st.warn { background:#49391e!important;color:#fcd34d!important; }
+  .d2-live-dark .tag.off { background:#344256!important;color:#cbd5e1!important; }
+  .d2-live-dark .hm-blue { background:#203b5c!important;color:#bfdbfe!important; }
+  .d2-live-dark .hm-green { background:#174536!important;color:#a7f3d0!important; }
+  .d2-live-dark .hm-yellow,.d2-live-dark .hm-amber { background:#49391e!important;color:#fde68a!important; }
+  .d2-live-dark .hm-red { background:#512d38!important;color:#fecaca!important; }
+  .d2-live-dark .rk i { background:#344256!important; }
+  .d2-live-dark .d2-ref-ring { border-color:#34d399!important; }
+  .d2-live-dark .al.warn { background:#482b35!important;color:#fecaca!important; }
+  .d2-live-dark .al.info { background:#203b5c!important;color:#bfdbfe!important; }
+  .d2-live-dark .al p { color:inherit!important; }
+  .d2-live-dark .d2-ref-table tbody tr:hover td { background:#20334b!important; }
+  .d2-ref-burger { gap:8px; }
+  @media (max-width:900px) {
+    .d2-ref-hero { flex-direction:row!important;align-items:center!important; }
+    .d2-ref-burger {
+      display:inline-flex!important;align-items:center!important;justify-content:center!important;
+      gap:7px!important;width:auto!important;min-width:94px!important;height:44px!important;
+      padding:0 12px!important;border-radius:12px!important;
+      border:1px solid rgba(255,255,255,.52)!important;
+      background:linear-gradient(135deg,#ffffff 0%,#dcecff 100%)!important;
+      color:#123b68!important;font-size:12px!important;font-weight:900!important;
+      letter-spacing:.08em!important;box-shadow:0 5px 15px rgba(0,0,0,.22)!important;
+      flex:0 0 auto!important;cursor:pointer!important;
+    }
+    .d2-ref-burger .d2-burger-icon { font-size:21px!important;line-height:1!important; }
+    .d2-ref-burger .d2-burger-label { font-size:11px!important; }
+    .d2-ref-burger .d2-burger-chevron { font-size:19px!important;opacity:.7!important; }
+    .d2-ref-burger:active { transform:scale(.96)!important; }
+    .d2-live-dark .d2-ref-burger {
+      background:linear-gradient(135deg,#263e5a 0%,#345779 100%)!important;
+      color:#f1f7ff!important;border-color:#6d8bab!important;
+      box-shadow:0 5px 16px rgba(0,0,0,.42)!important;
+    }
+  }
+
 </style>
 {% endblock %}
 
@@ -242,7 +313,7 @@
   <!-- Hero Banner -->
   <header class="d2-ref-hero">
     <div class="d2-ref-hero-left">
-      <button type="button" class="d2-ref-burger" data-d2-toggle aria-label="Buka atau sembunyikan menu" aria-expanded="false">☰</button>
+      <button type="button" class="d2-ref-burger" data-d2-toggle aria-label="Buka menu navigasi" aria-expanded="false"><span class="d2-burger-icon" aria-hidden="true">☰</span><span class="d2-burger-label">MENU</span><span class="d2-burger-chevron" aria-hidden="true">›</span></button>
       <div>
         <p class="dash-eyebrow">Dress II Sewing · Control Center</p>
         <h1>Daily Output Performance</h1>
