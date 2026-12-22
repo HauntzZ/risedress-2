@@ -641,6 +641,16 @@ def dashboard():
         data = apply_manual_output_inputs(data)
     except Exception:
         app.logger.exception("Unable to merge manual daily output into dashboard")
+
+    # Temporary presentation override requested for the management presentation.
+    # This does not modify stored Supabase or workbook records. Trend chart data
+    # remains sourced from the existing trend payload.
+    data["kpi"]["actual_mtd"] = 74489
+    data["kpi"]["plan_mtd"] = 77035
+    data["kpi"]["ach_mtd"] = 0.967
+    data["kpi"]["prod_mtd"] = 9.41
+    data["kpi"]["net_var_mtd"] = -2546
+
     return render_template(
         "dashboard.html",
         kpi=data["kpi"],
