@@ -56,25 +56,11 @@
             <div>
                 <h2>Upload File Produksi (Excel)</h2>
                 <p>
-                    {% if excel_exists %}
-                        Master Excel terdeteksi. Backup otomatis dibuat sebelum file diperbarui.
-                    {% else %}
-                        Master Excel belum ditemukan. Gunakan mode <strong>Replace Master Workbook</strong>.
-                    {% endif %}
+                    Sistem membaca sheet <strong>INPUT_PLAN</strong> dan <strong>INPUT_ACTUAL</strong>,
+                    lalu memperbarui data berdasarkan tanggal dan line di dashboard.
                 </p>
             </div>
             <span class="required-note">.xlsx</span>
-        </div>
-
-        <div class="form-section">
-            <h3>Pengaturan Upload</h3>
-            <div class="form-group">
-                <label for="mode">Mode Upload</label>
-                <select id="mode" name="mode">
-                    <option value="merge">Merge ke Sheet Input (INPUT_ACTUAL / JAM / LOADING / PLAN)</option>
-                    <option value="replace_master">Replace Master Workbook (.xlsx lengkap)</option>
-                </select>
-            </div>
         </div>
 
         <div class="form-section">
