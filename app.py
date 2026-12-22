@@ -1233,6 +1233,28 @@ def skill_matrix():
     )
 
 
+@app.route("/api/skill-matrix-data")
+def skill_matrix_data():
+    """Lightweight public directory feed; the public view excludes operator NIK."""
+    try:
+        operators = _supabase_rest(
+            "d2_skill_matrix_public",
+            query="select=id,name,process,smv,line_code,grade",
+        ) or []
+        grade_order = {"A": 0, "B": 1, "C": 2}
+        operators.sort(
+            key=lambda row: (
+                grade_order.get(str(row.get("grade") or "").upper(), 3),
+                -float(row.get("smv") or 0),
+                str(row.get("name") or "").casefold(),
+            )
+        )
+        return jsonify({"success": True, "operators": operators})
+    except Exception:
+        app.logger.exception("Skill Matrix live data request failed")
+        return jsonify({"success": False, "message": "Data belum dapat diperbarui."}), 503
+
+
 @app.route("/skill-matrix/input", methods=["GET", "POST"])
 @role_required("admin")
 def skill_matrix_input():
