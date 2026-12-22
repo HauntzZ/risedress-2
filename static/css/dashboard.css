@@ -633,3 +633,49 @@
   .d2-ref-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .d2-ref-hero { flex-direction: column !important; align-items: flex-start !important; }
 }
+
+/* Mobile drawer: always show navigation labels, regardless of desktop collapse preference */
+@media (max-width: 900px) {
+  .d2-ref-sidebar {
+    width: min(82vw, 300px) !important;
+    min-width: min(82vw, 300px) !important;
+    max-width: 300px !important;
+    overflow-x: hidden !important;
+  }
+  .d2-ref-nav,
+  .d2-ref-link {
+    width: 100% !important;
+  }
+  .d2-ref-link {
+    justify-content: flex-start !important;
+    text-align: left !important;
+  }
+  .d2-ref-link span:nth-child(2) {
+    display: inline-block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: none !important;
+    overflow: visible !important;
+    position: static !important;
+    clip: auto !important;
+    white-space: normal !important;
+    color: inherit !important;
+    font-size: 13px !important;
+    line-height: 1.35 !important;
+    flex: 1 1 auto !important;
+  }
+  .d2-ref-link span:first-child {
+    display: inline-block !important;
+    flex: 0 0 22px !important;
+  }
+  .d2-ref-shell.sidebar-collapsed .d2-ref-sidebar {
+    width: min(82vw, 300px) !important;
+    min-width: min(82vw, 300px) !important;
+    transform: translateX(-100%) !important;
+  }
+  .d2-ref-shell.drawer-open.sidebar-collapsed .d2-ref-sidebar {
+    transform: translateX(0) !important;
+  }
+}
