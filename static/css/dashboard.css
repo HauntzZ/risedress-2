@@ -1125,3 +1125,76 @@ body:not(.d2-live-dark) .d2-line-card,
 body:not(.d2-live-dark) .d2-mini-kpi,
 body:not(.d2-live-dark) .d2-realtime-panel,
 body:not(.d2-live-dark) .d2-pulse-item{border-color:#d6e2ef!important}
+
+
+/* STORM LIGHT THEME — reference palette: deep navy, clean white, crisp blue.
+   Strictly color-only overrides. Existing silk layers, animation, layout and spacing remain untouched. */
+body:not(.d2-live-dark){background:#f1f5fb!important;color:#142b4d!important;color-scheme:light}
+body:not(.d2-live-dark) .d2-ref-shell,
+body:not(.d2-live-dark) .d2-ref-main{background:#f1f5fb!important;color:#142b4d!important}
+body:not(.d2-live-dark) .d2-ref-sidebar{
+ background:linear-gradient(180deg,#061d3d 0%,#08264f 58%,#061d3d 100%)!important;
+ color:#f3f7ff!important;border-right-color:#123b6b!important;box-shadow:5px 0 22px rgba(5,25,55,.13)!important
+}
+body:not(.d2-live-dark) .d2-ref-brand{border-bottom-color:#1c416b!important}
+body:not(.d2-live-dark) .d2-ref-brand strong,
+body:not(.d2-live-dark) .d2-ref-brand span{color:#f3f7ff!important}
+body:not(.d2-live-dark) .d2-ref-link{color:#d7e5f8!important}
+body:not(.d2-live-dark) .d2-ref-link:hover{background:#123e72!important;color:#fff!important}
+body:not(.d2-live-dark) .d2-ref-link.is-active{background:linear-gradient(100deg,#1d5fae,#164c91)!important;color:#fff!important;box-shadow:inset 3px 0 #65b5ff,0 3px 12px rgba(0,0,0,.12)!important}
+body:not(.d2-live-dark) .d2-ref-promo{background:#0c315e!important;border-color:#1b4c7f!important;color:#dceaff!important}
+body:not(.d2-live-dark) .d2-ref-promo p{color:#b8cde8!important}
+body:not(.d2-live-dark) .d2-ref-hanger,body:not(.d2-live-dark) .d2-ref-shirt{background:#123d70!important;border-color:#27588a!important;color:#dcecff!important}
+body:not(.d2-live-dark) .d2-ref-side-close{background:#103761!important;color:#e6f2ff!important;border-color:#285580!important}
+body:not(.d2-live-dark) .d2-ref-side-close:hover{background:#1a4d80!important}
+body:not(.d2-live-dark) .d2-ref-hero{
+ background:linear-gradient(110deg,#e8f1fc 0%,#dce9f8 55%,#d1e2f6 100%)!important;
+ color:#142e53!important;border-color:#c9d8e9!important
+}
+body:not(.d2-live-dark) .d2-ref-hero h1,
+body:not(.d2-live-dark) .d2-ref-hero .dash-eyebrow,
+body:not(.d2-live-dark) .d2-ref-hero .dash-sub{color:#142e53!important;opacity:1!important}
+body:not(.d2-live-dark) .d2-ref-sidebar-toggle,body:not(.d2-live-dark) .d2-ref-burger{background:#e7eff9!important;border-color:#cbd9e9!important;color:#17477c!important}
+body:not(.d2-live-dark) .d2-ref-pill{background:#e8f0fa!important;color:#1b4f88!important;border-color:#cbd9e9!important}
+body:not(.d2-live-dark) .d2-ref-card,
+body:not(.d2-live-dark) .d2-ref-kpi,
+body:not(.d2-live-dark) .d2-line-card,
+body:not(.d2-live-dark) .d2-mini-kpi,
+body:not(.d2-live-dark) .d2-realtime-panel,
+body:not(.d2-live-dark) .d2-pulse-item,
+body:not(.d2-live-dark) .d2-rank-col{
+ background:#fff!important;border-color:#d5dfeb!important;color:#142b4d!important
+}
+body:not(.d2-live-dark) .d2-ref-card-head h2,
+body:not(.d2-live-dark) .d2-ref-matrix-bar h2,
+body:not(.d2-live-dark) .d2-line-top strong,
+body:not(.d2-live-dark) .d2-line-num,
+body:not(.d2-live-dark) .d2-mini-kpi strong,
+body:not(.d2-live-dark) .d2-priority-row strong{color:#142f56!important}
+body:not(.d2-live-dark) .d2-ref-card-head,
+body:not(.d2-live-dark) .d2-ref-matrix-bar{background:#082953!important;color:#fff!important}
+body:not(.d2-live-dark) .d2-ref-card-head h2,
+body:not(.d2-live-dark) .d2-ref-matrix-bar h2{color:#fff!important}
+body:not(.d2-live-dark) .d2-ref-table th{background:#e7eef8!important;color:#18385f!important;border-color:#d2dce9!important}
+body:not(.d2-live-dark) .d2-ref-table td{background:#fff!important;color:#1d3453!important;border-color:#e0e6ee!important}
+body:not(.d2-live-dark) .d2-ref-table tfoot td{background:#082953!important;color:#fff!important}
+body:not(.d2-live-dark) .d2-ref-controls input,
+body:not(.d2-live-dark) .d2-ref-controls select,
+body:not(.d2-live-dark) .sm-search input,
+body:not(.d2-live-dark) .sm-line-filter select{background:#fff!important;color:#183456!important;border-color:#cbd8e7!important}
+body:not(.d2-live-dark) .d2-ref-export,
+body:not(.d2-live-dark) .fab-trigger{background:linear-gradient(120deg,#1d65b5,#2f80d5)!important;color:#fff!important}
+body:not(.d2-live-dark) .fab-label,body:not(.d2-live-dark) .fab-mini{color:#244d7b!important;border-color:#d1dce9!important}
+body:not(.d2-live-dark) .d2-theme-toggle{background:#fff!important;border-color:#cbd8e7!important;color:#1c5da8!important}
+body:not(.d2-live-dark) .d2-line-top span{background:#e8f0fa!important;color:#245486!important}
+body:not(.d2-live-dark) .d2-donut:before{background:#fff!important}
+body:not(.d2-live-dark) .d2-donut-center strong{color:#142f56!important}
+body:not(.d2-live-dark) .d2-line-sub,
+body:not(.d2-live-dark) .d2-ref-card .d2-card-head .d2-sub,
+body:not(.d2-live-dark) .d2-mini-kpi span,
+body:not(.d2-live-dark) .d2-rank-col h3{color:#6c7f97!important}
+body:not(.d2-live-dark) .d2-chart-grid{stroke:#dbe3ed!important}
+body:not(.d2-live-dark) .d2-chart-axis{fill:#647b96!important}
+body:not(.d2-live-dark) .d2-meta-chip,
+body:not(.d2-live-dark) #pulseLastSync{background:#e8f0fa!important;border-color:#d0dce9!important;color:#31577f!important}
+body:not(.d2-live-dark) .d2-progress{background:#e4eaf2!important}
