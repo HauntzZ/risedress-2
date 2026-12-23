@@ -16,7 +16,7 @@
     body{min-height:100svh;overflow:hidden}
     .welcome{position:relative;isolation:isolate;display:grid;place-items:center;min-height:100svh;overflow:hidden;cursor:pointer;background:radial-gradient(ellipse at 50% 45%,#123a6c 0%,#091d3c 45%,#040b19 100%);-webkit-tap-highlight-color:transparent}
     .smoke-layer{position:absolute;inset:0;z-index:-2;pointer-events:none;opacity:.82}
-    .smoke-fallback{position:absolute;inset:-30%;z-index:-3;pointer-events:none;background:radial-gradient(ellipse at 25% 55%,#1469a966 0%,transparent 38%),radial-gradient(ellipse at 75% 35%,#20c8ed44 0%,transparent 35%),radial-gradient(ellipse at 55% 90%,#1d4d9a77 0%,transparent 40%);filter:blur(42px);animation:smokeDrift 18s ease-in-out infinite alternate}
+    .smoke-fallback{position:absolute;inset:-30%;z-index:-3;pointer-events:none;background:radial-gradient(ellipse at 25% 55%,#1469a988 0%,transparent 38%),radial-gradient(ellipse at 75% 35%,#20c8ed66 0%,transparent 35%),radial-gradient(ellipse at 55% 90%,#1d4d9a88 0%,transparent 40%);filter:blur(48px);animation:smokeDrift 18s ease-in-out infinite alternate}.smoke-fallback:before,.smoke-fallback:after{content:"";position:absolute;inset:8%;border-radius:50%;filter:blur(58px);mix-blend-mode:screen;will-change:transform,opacity}.smoke-fallback:before{background:radial-gradient(ellipse at 35% 45%,#1689ed88,transparent 48%),radial-gradient(ellipse at 72% 62%,#37d8ff55,transparent 42%);animation:smokeFlowA 24s ease-in-out infinite alternate}.smoke-fallback:after{background:radial-gradient(ellipse at 68% 28%,#94a3b866,transparent 45%),radial-gradient(ellipse at 22% 78%,#0b4c9188,transparent 48%);animation:smokeFlowB 31s ease-in-out infinite alternate}
     .grid-glow{position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(#70baff0a 1px,transparent 1px),linear-gradient(90deg,#70baff0a 1px,transparent 1px);background-size:58px 58px;mask-image:radial-gradient(ellipse at center,#000 10%,transparent 78%)}
     .welcome:before,.welcome:after{content:"";position:absolute;pointer-events:none;border:1px solid #6ccaff20;border-radius:50%;width:min(78vw,920px);aspect-ratio:1;animation:orbit 28s linear infinite;z-index:-1}
     .welcome:after{width:min(95vw,1160px);animation-duration:42s;animation-direction:reverse;border-color:#6ccaff12}
@@ -42,7 +42,7 @@
     .welcome.leaving .transition{opacity:1;transform:scale(2.8);border-radius:0}
     @keyframes pulse{50%{opacity:.45;box-shadow:0 0 0 9px #48e6a010,0 0 22px #48e6a0}}
     @keyframes orbit{to{transform:rotate(360deg)}}
-    @keyframes smokeDrift{to{transform:translate3d(5%,-4%,0) scale(1.12) rotate(8deg)}}
+    @keyframes smokeDrift{to{transform:translate3d(5%,-4%,0) scale(1.12) rotate(8deg)}}@keyframes smokeFlowA{0%{transform:translate3d(-5%,4%,0) scale(.92) rotate(-8deg);opacity:.55}50%{opacity:.9}100%{transform:translate3d(7%,-6%,0) scale(1.18) rotate(12deg);opacity:.7}}@keyframes smokeFlowB{0%{transform:translate3d(6%,-3%,0) scale(1.12) rotate(10deg);opacity:.45}100%{transform:translate3d(-8%,7%,0) scale(.9) rotate(-13deg);opacity:.8}}
     @keyframes brandEnter{from{opacity:0;transform:translateY(24px) scale(.96);filter:blur(8px)}to{opacity:1;transform:none}}
     @keyframes buttonFloat{50%{transform:translateY(-4px);box-shadow:0 14px 42px #008be655,inset 0 1px #ffffff25}}
     @keyframes scan{to{transform:translateY(700%)}}
@@ -120,22 +120,7 @@
     <div class="credit">Developt by IE Dress 2</div>
     <div class="transition" aria-hidden="true"></div>
   </main>
-  <script src="https://cdn.aidesigner.ai/effects/runtime/v1.js" defer></script>
-  <script>
-    (() => {
-      const removeDesignerCredit = () => {
-        document.querySelectorAll("body *").forEach(el => {
-          if (el.children.length === 0 && /Made in AI Designer/i.test(el.textContent || "")) {
-            const target = el.closest("a,button,[class*='badge'],[class*='watermark'],[id*='badge'],[id*='watermark']") || el;
-            if (target !== document.body) target.remove();
-          }
-        });
-      };
-      removeDesignerCredit();
-      new MutationObserver(removeDesignerCredit).observe(document.body, {childList:true,subtree:true});
-    })();
-  </script>
-
+  <!-- Local CSS smoke animation; external AIDesigner runtime removed to prevent injected branding. -->
   <script>
     (() => {
       const page = document.getElementById("welcome");
