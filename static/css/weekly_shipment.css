@@ -894,3 +894,18 @@ body:not(.d2-live-dark).ws-page .gs h4,body:not(.d2-live-dark).ws-page .nd b{col
 body:not(.d2-live-dark).ws-page .bt{background:linear-gradient(120deg,#1d65b5,#2f80d5)!important}
 body:not(.d2-live-dark).ws-page .in h4{color:#24466e!important}
 body:not(.d2-live-dark).ws-page .in input:focus{outline-color:#b8d3f1!important;border-color:#2f80d5!important}
+
+
+/* Weekly Shipment neutral light palette. */
+.ws-page:not(.d2-live-dark){--soft:#f4f6f8;--line:#d9e0e8;--shadow:0 5px 16px rgba(8,35,75,.07);--shadow-hover:0 9px 22px rgba(8,35,75,.12)}
+body:not(.d2-live-dark).ws-page .ws-top{background:#fff!important;border-color:#d9e0e8!important;color:#142b4d!important}
+body:not(.d2-live-dark).ws-page .ws-top h1{color:#142b4d!important}
+body:not(.d2-live-dark).ws-page .ws-top p,body:not(.d2-live-dark).ws-page .ws-eyebrow{color:#64748b!important}
+body:not(.d2-live-dark).ws-page .ws-pill,body:not(.d2-live-dark).ws-page .ws-clock-pill{background:#fff!important;border-color:#d3d9e1!important;color:#17477c!important}
+body:not(.d2-live-dark).ws-page .ws-clock-zone{background:#f0f2f5!important;color:#315b8a!important}
+body:not(.d2-live-dark).ws-page .ws-tabs{background:#f0f2f5!important;border-color:#d9e0e8!important}
+body:not(.d2-live-dark).ws-page .ph,
+body:not(.d2-live-dark).ws-page th,
+body:not(.d2-live-dark).ws-page th.s{background:#edf0f4!important;color:#18385f!important;border-color:#d9e0e8!important}
+body:not(.d2-live-dark).ws-page td:first-child{background:#fff!important;color:#24466e!important}
+body:not(.d2-live-dark).ws-page tbody tr:hover td{background:#f7f8fa!important}
