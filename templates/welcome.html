@@ -15,7 +15,7 @@
     html,body{margin:0;min-height:100%;width:100%;font-family:Inter,system-ui,sans-serif;background:var(--navy);color:var(--white)}
     body{min-height:100svh;overflow:hidden}
     .welcome{position:relative;isolation:isolate;display:grid;place-items:center;min-height:100svh;overflow:hidden;cursor:pointer;background:radial-gradient(ellipse at 50% 45%,#123a6c 0%,#091d3c 45%,#040b19 100%);-webkit-tap-highlight-color:transparent}
-    .smoke-layer{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.82;mix-blend-mode:screen}
+    .smoke-layer{position:absolute;inset:0;z-index:1;display:block;width:100%;height:100%;pointer-events:none;opacity:.9;mix-blend-mode:screen}
     .smoke-fallback{position:absolute;inset:-30%;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 25% 55%,#1469a988 0%,transparent 38%),radial-gradient(ellipse at 75% 35%,#20c8ed66 0%,transparent 35%),radial-gradient(ellipse at 55% 90%,#1d4d9a88 0%,transparent 40%);filter:blur(48px);animation:smokeDrift 18s ease-in-out infinite alternate}.smoke-fallback:before,.smoke-fallback:after{content:"";position:absolute;inset:8%;border-radius:50%;filter:blur(58px);mix-blend-mode:screen;will-change:transform,opacity}.smoke-fallback:before{background:radial-gradient(ellipse at 35% 45%,#1689ed88,transparent 48%),radial-gradient(ellipse at 72% 62%,#37d8ff55,transparent 42%);animation:smokeFlowA 24s ease-in-out infinite alternate}.smoke-fallback:after{background:radial-gradient(ellipse at 68% 28%,#94a3b866,transparent 45%),radial-gradient(ellipse at 22% 78%,#0b4c9188,transparent 48%);animation:smokeFlowB 31s ease-in-out infinite alternate}
     .grid-glow{position:absolute;inset:0;z-index:2;pointer-events:none;background-image:linear-gradient(#70baff0a 1px,transparent 1px),linear-gradient(90deg,#70baff0a 1px,transparent 1px);background-size:58px 58px;mask-image:radial-gradient(ellipse at center,#000 10%,transparent 78%)}
     .welcome:before,.welcome:after{content:"";position:absolute;pointer-events:none;border:1px solid #6ccaff20;border-radius:50%;width:min(78vw,920px);aspect-ratio:1;animation:orbit 28s linear infinite;z-index:-1}
@@ -56,7 +56,7 @@
 <body>
   <main class="welcome" id="welcome" role="link" tabindex="0" aria-label="Enter STORM production monitoring">
     <div class="smoke-fallback" aria-hidden="true"></div>
-    <div class="smoke-layer" data-aifx="fluid-smoke" data-aifx-colors="#0b4c91,#1689ed,#37d8ff,#94a3b8" aria-hidden="true"></div>
+    <canvas class="smoke-layer" id="smokeCanvas" aria-hidden="true"></canvas>
     <div class="grid-glow" aria-hidden="true"></div><div class="scan" aria-hidden="true"></div>
     <section class="content">
       <div class="eyebrow"><i class="live-dot"></i> DRESS II · PRODUCTION INTELLIGENCE</div>
@@ -133,6 +133,43 @@
   </main>
   <!-- Local CSS smoke animation; external AIDesigner runtime removed to prevent injected branding. -->
   <script>
+
+    (() => {
+      const canvas=document.getElementById("smokeCanvas"), page=document.getElementById("welcome");
+      if(!canvas||!page)return;
+      const gl=canvas.getContext("webgl",{alpha:true,antialias:false,powerPreference:"low-power"});
+      if(!gl)return;
+      const vert="attribute vec2 p; varying vec2 uv; void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}";
+      const frag=`precision highp float;
+        varying vec2 uv; uniform vec2 res; uniform float tm;
+        float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+        float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.)),f.x),f.y);}
+        float fb(vec2 p){float v=0.,a=.5;mat2 m=mat2(1.6,1.2,-1.2,1.6);for(int i=0;i<5;i++){v+=a*n(p);p=m*p;a*=.52;}return v;}
+        void main(){
+          vec2 p=(uv-.5)*vec2(res.x/res.y,1.);float t=tm*.075;
+          vec2 drift=vec2(t*.42,-t*.23);
+          float a=fb(p*2.+drift),b=fb(p*2.4-drift+vec2(4.7,1.8));
+          vec2 q=p+vec2(a-.5,b-.5)*.82;
+          float cloud=fb(q*3.1+vec2(t*.72,-t*.38));
+          float detail=fb(q*6.3-vec2(t*.55,t*.31));
+          float ridge=1.-abs(cloud-.5)*2.;
+          float body=smoothstep(.28,.78,cloud*.72+detail*.28);
+          float wisps=smoothstep(.48,.91,ridge*.54+detail*.46);
+          float edge=1.-smoothstep(.25,.78,length(p*vec2(.78,1.12)));
+          float alpha=clamp((body*.62+wisps*.32)*edge*.58,0.,.62);
+          vec3 col=mix(vec3(.10,.29,.52),vec3(.62,.72,.83),smoothstep(.36,.78,detail));
+          col=mix(col,vec3(.20,.58,.88),smoothstep(.68,.96,cloud)*.48);
+          gl_FragColor=vec4(col,alpha);
+        }`;
+      const compile=(type,src)=>{const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);return gl.getShaderParameter(sh,gl.COMPILE_STATUS)?sh:null;};
+      const vs=compile(gl.VERTEX_SHADER,vert),fs=compile(gl.FRAGMENT_SHADER,frag);if(!vs||!fs)return;
+      const program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))return;
+      gl.useProgram(program);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+      const loc=gl.getAttribLocation(program,"p");gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+      const res=gl.getUniformLocation(program,"res"),tm=gl.getUniformLocation(program,"tm");let w=0,hg=0,start=performance.now();
+      const draw=now=>{if(!document.hidden){const d=Math.min(devicePixelRatio||1,1.5),nw=Math.max(1,Math.floor(canvas.clientWidth*d)),nh=Math.max(1,Math.floor(canvas.clientHeight*d));if(nw!==w||nh!==hg){w=nw;hg=nh;canvas.width=w;canvas.height=hg;gl.viewport(0,0,w,hg);}gl.uniform2f(res,w,hg);gl.uniform1f(tm,(now-start)/1000);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}requestAnimationFrame(draw);};
+      page.classList.add("smoke-webgl-ready");requestAnimationFrame(draw);
+    })();
     (() => {
       const page = document.getElementById("welcome");
       let moving = false;
