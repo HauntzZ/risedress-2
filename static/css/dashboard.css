@@ -1198,3 +1198,39 @@ body:not(.d2-live-dark) .d2-chart-axis{fill:#647b96!important}
 body:not(.d2-live-dark) .d2-meta-chip,
 body:not(.d2-live-dark) #pulseLastSync{background:#e8f0fa!important;border-color:#d0dce9!important;color:#31577f!important}
 body:not(.d2-live-dark) .d2-progress{background:#e4eaf2!important}
+
+
+/* FINAL LIGHT PALETTE — match reference: navy + vivid blue + white + neutral gray.
+   Remove the previous soft-blue tint. Color-only; preserve all structure and effects. */
+body:not(.d2-live-dark){background:#f4f6f8!important;color:#142b4d!important}
+body:not(.d2-live-dark) .d2-ref-shell,
+body:not(.d2-live-dark) .d2-ref-main{background:#f4f6f8!important}
+body:not(.d2-live-dark) .d2-ref-sidebar{background:linear-gradient(180deg,#061d3d 0%,#082953 58%,#061d3d 100%)!important}
+body:not(.d2-live-dark) .d2-ref-hero{background:#fff!important;border-color:#d9e0e8!important;color:#142b4d!important}
+body:not(.d2-live-dark) .d2-ref-hero h1,
+body:not(.d2-live-dark) .d2-ref-hero .dash-eyebrow,
+body:not(.d2-live-dark) .d2-ref-hero .dash-sub{color:#142b4d!important}
+body:not(.d2-live-dark) .d2-ref-card,
+body:not(.d2-live-dark) .d2-ref-kpi,
+body:not(.d2-live-dark) .d2-line-card,
+body:not(.d2-live-dark) .d2-mini-kpi,
+body:not(.d2-live-dark) .d2-realtime-panel,
+body:not(.d2-live-dark) .d2-pulse-item,
+body:not(.d2-live-dark) .d2-rank-col{background:#fff!important;border-color:#d9e0e8!important}
+body:not(.d2-live-dark) .d2-ref-card-head,
+body:not(.d2-live-dark) .d2-ref-matrix-bar,
+body:not(.d2-live-dark) .d2-realtime-head{background:#082953!important;color:#fff!important}
+body:not(.d2-live-dark) .d2-ref-table th{background:#edf0f4!important;color:#18385f!important;border-color:#d9e0e8!important}
+body:not(.d2-live-dark) .d2-ref-table td{background:#fff!important;color:#1d3453!important;border-color:#e1e5eb!important}
+body:not(.d2-live-dark) .d2-ref-table tfoot td{background:#082953!important;color:#fff!important}
+body:not(.d2-live-dark) .d2-ref-controls input,
+body:not(.d2-live-dark) .d2-ref-controls select,
+body:not(.d2-live-dark) .sm-search input,
+body:not(.d2-live-dark) .sm-line-filter select{background:#fff!important;color:#183456!important;border-color:#cbd2dc!important}
+body:not(.d2-live-dark) .d2-ref-pill,
+body:not(.d2-live-dark) .d2-meta-chip,
+body:not(.d2-live-dark) #pulseLastSync{background:#f0f2f5!important;border-color:#d9e0e8!important;color:#31577f!important}
+body:not(.d2-live-dark) .d2-line-top span{background:#edf0f4!important;color:#245486!important}
+body:not(.d2-live-dark) .d2-progress{background:#e5e8ed!important}
+body:not(.d2-live-dark) .d2-chart-grid{stroke:#e0e4e9!important}
+body:not(.d2-live-dark) .d2-chart-axis{fill:#64748b!important}
