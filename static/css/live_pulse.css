@@ -945,3 +945,49 @@ body.d2-live-dark,.d2-live-dark .d2-ref-shell,.d2-live-dark .d2-ref-main{backgro
 @media(prefers-reduced-motion:reduce){.d2-card-live-dot{animation:none}}
 
 
+
+
+/* STORM LIGHT PALETTE — Monitoring soft blue surfaces (dark mode untouched). */
+body:not(.d2-live-dark) main.d2-wrap .d2-hero.d2-ref-hero{
+ background:radial-gradient(circle at 10% 12%,rgba(255,255,255,.8),transparent 46%),linear-gradient(118deg,#e4eef9 0%,#d8e7f6 58%,#cbdff1 100%)!important;
+ border:1px solid #c8d9eb!important;
+ box-shadow:0 12px 28px rgba(82,111,148,.11),inset 0 1px 0 rgba(255,255,255,.9)!important;
+}
+body:not(.d2-live-dark) main.d2-wrap .d2-hero.d2-ref-hero h1,
+body:not(.d2-live-dark) main.d2-wrap .d2-hero.d2-ref-hero .d2-clock-digits{color:#2d4967!important}
+body:not(.d2-live-dark) main.d2-wrap .d2-hero.d2-ref-hero .dash-eyebrow,
+body:not(.d2-live-dark) main.d2-wrap .d2-hero.d2-ref-hero .dash-sub{color:#617c99!important;opacity:1!important}
+body:not(.d2-live-dark) main.d2-wrap .d2-hero.d2-ref-hero .d2-clock-pill{background:rgba(248,252,255,.78)!important;border-color:#c4d7e9!important;color:#3b5b7d!important}
+body:not(.d2-live-dark) main.d2-wrap .d2-hero.d2-ref-hero .d2-clock-zone{background:#e1ecf7!important;color:#54718f!important}
+body:not(.d2-live-dark) .d2-ref-card,body:not(.d2-live-dark) .d2-rank-col{background:#fbfdff!important;border-color:#d9e4ef!important;color:#304a65!important}
+body:not(.d2-live-dark) .d2-ref-card .d2-card-head h2,
+body:not(.d2-live-dark) .d2-line-top strong,
+body:not(.d2-live-dark) .d2-line-num,
+body:not(.d2-live-dark) .d2-mini-kpi strong,
+body:not(.d2-live-dark) .d2-priority-row strong{color:#304e6c!important}
+body:not(.d2-live-dark) .d2-ref-card .d2-card-head .d2-sub,
+body:not(.d2-live-dark) .d2-line-sub,body:not(.d2-live-dark) .d2-line-top span,
+body:not(.d2-live-dark) .d2-mini-kpi span,body:not(.d2-live-dark) .d2-rank-col h3{color:#748aa2!important}
+body:not(.d2-live-dark) .d2-pulse-item,
+body:not(.d2-live-dark) .d2-realtime-panel,
+body:not(.d2-live-dark) .d2-mini-kpi,
+body:not(.d2-live-dark) .d2-line-card,
+body:not(.d2-live-dark) .d2-priority-row{background:#f6faff!important;border-color:#d9e5f1!important}
+body:not(.d2-live-dark) .d2-line-top span{background:#e9f1f9!important;color:#58728e!important}
+body:not(.d2-live-dark) .d2-donut:before{background:#fbfdff!important}
+body:not(.d2-live-dark) .d2-donut-center strong{color:#304e6c!important}
+body:not(.d2-live-dark) .d2-donut-center span,
+body:not(.d2-live-dark) .d2-donut-caption,
+body:not(.d2-live-dark) .d2-realtime-head strong,
+body:not(.d2-live-dark) .d2-realtime-head span:not(.d2-meta-chip),
+body:not(.d2-live-dark) .d2-chart-legend{color:#7289a2!important}
+body:not(.d2-live-dark) .d2-realtime-panel{background:#f8fbff!important}
+body:not(.d2-live-dark) .d2-chart-grid{stroke:#dce6f0!important}
+body:not(.d2-live-dark) .d2-chart-axis{fill:#7890a8!important}
+body:not(.d2-live-dark) .d2-chart-empty{fill:#8a9db1!important}
+body:not(.d2-live-dark) .d2-meta-chip,body:not(.d2-live-dark) #pulseLastSync{background:#eaf2fa!important;border-color:#d3e0ed!important;color:#5a7591!important}
+body:not(.d2-live-dark) .d2-progress{background:#e3ecf5!important}
+body:not(.d2-live-dark) .d2-table-wrap{border-color:#d8e4ef!important}
+body:not(.d2-live-dark) .d2-ref-table th{background:#e8f0f8!important;color:#405e7c!important}
+body:not(.d2-live-dark) .d2-ref-table td{background:#fbfdff!important;color:#3b536d!important}
+body:not(.d2-live-dark) .d2-ref-table tfoot td{background:#eaf2fa!important;color:#3a5877!important}
