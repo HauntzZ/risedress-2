@@ -108,6 +108,14 @@ body:not(.d2-live-dark) .wp-card{background:#fff!important;border-color:#d9e0e8!
 body:not(.d2-live-dark) .wp-table th{background:#edf0f4!important;color:#18385f!important;border-bottom-color:#d9e0e8!important}
 body:not(.d2-live-dark) .wp-table .total td{background:#082953!important;color:#fff!important}
 
+
+body:not(.d2-live-dark) .wp-kpi-value{color:#174d8a!important}
+body:not(.d2-live-dark) .wp-card-head h2{color:#142b4d!important}
+body:not(.d2-live-dark) .wp-table th{background:#edf0f4!important;color:#18385f!important}
+body:not(.d2-live-dark) .wp-table td{background:#fff!important;color:#1d3453!important;border-bottom-color:#e1e5eb!important}
+body:not(.d2-live-dark) .wp-table .total td{background:#082953!important;color:#fff!important}
+body:not(.d2-live-dark) .wp-burger{background:#fff!important;color:#17477c!important;border-color:#d3d9e1!important}
+body:not(.d2-live-dark) .wp-month{background:#fff!important;color:#18385f!important;border-color:#cbd2dc!important}
 </style>
 {% endblock %}
 {% block content %}
@@ -192,8 +200,8 @@ body:not(.d2-live-dark) .wp-table .total td{background:#082953!important;color:#
         if (achChart) achChart.destroy();
         const labels = weeks.map(w => "Week " + w.week);
         planChart = new Chart($("wpChart"), {type:"bar",data:{labels,datasets:[
-          {label:"Actual",data:weeks.map(w=>w.actual),backgroundColor:document.body.classList.contains("d2-live-dark")?"#2563eb":"#86a9cb",borderRadius:5},
-          {label:"Plan",data:weeks.map(w=>w.plan),backgroundColor:document.body.classList.contains("d2-live-dark")?"#e28a31":"#c5ad8c",borderRadius:5}
+          {label:"Actual",data:weeks.map(w=>w.actual),backgroundColor:document.body.classList.contains("d2-live-dark")?"#2563eb":"#2f80d5",borderRadius:5},
+          {label:"Plan",data:weeks.map(w=>w.plan),backgroundColor:document.body.classList.contains("d2-live-dark")?"#e28a31":"#082953",borderRadius:5}
         ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom"}},scales:{y:{beginAtZero:true}}}});
         achChart = new Chart($("wpAchChart"), {type:"bar",data:{labels,datasets:[
           {label:"Achievement",data:weeks.map(w=>w.achievement == null ? 0 : Number((w.achievement*100).toFixed(1))),backgroundColor:weeks.map(w=>w.achievement == null ? "#cbd5e1" : w.achievement >= 1 ? "#16a34a" : w.achievement >= .95 ? "#e59a32" : "#dc5a5a"),borderRadius:5}
