@@ -104,3 +104,39 @@
 @media(max-width:1150px){.sm-card-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:820px){.sm-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 14px 16px}}
 @media(max-width:480px){.sm-card-grid{grid-template-columns:1fr 1fr;gap:8px;padding:0 10px 14px}.sm-operator-card{padding:11px 9px 10px 11px;min-height:148px}.sm-card-top h3{font-size:10px}.sm-card-top .sm-grade{font-size:8px;padding:4px 6px}.sm-card-metric strong{font-size:20px}.sm-card-meta strong{font-size:9px}}
+
+/* STORM dark theme — Skill Matrix */
+body.d2-live-dark .sm-page{color:#e5edf7}
+body.d2-live-dark .sm-header h1{color:#f0f6ff}
+body.d2-live-dark .sm-eyebrow{color:#83baf0}
+body.d2-live-dark .sm-subtitle,body.d2-live-dark .sm-panel-heading p,body.d2-live-dark .sm-stat small,body.d2-live-dark .sm-footnote,body.d2-live-dark .sm-security-note{color:#9fb2c8}
+body.d2-live-dark .sm-live,body.d2-live-dark .sm-user-chip{background:#1a2b40;border-color:#354b64;color:#c2d2e3}
+body.d2-live-dark .sm-stat,body.d2-live-dark .sm-panel,body.d2-live-dark .sm-operator-card,body.d2-live-dark .sm-form-panel,body.d2-live-dark .sm-line-panel{background:#17263a;border-color:#344a63;color:#e3edf8;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+body.d2-live-dark .sm-stat strong,body.d2-live-dark .sm-panel-heading h2,body.d2-live-dark .sm-card-top h3,body.d2-live-dark .sm-card-metric strong,body.d2-live-dark .sm-card-meta strong,body.d2-live-dark .sm-empty strong{color:#eaf3fc}
+body.d2-live-dark .sm-stat-total .sm-stat-icon{background:#203d5c;color:#8fc5ff}
+body.d2-live-dark .sm-stat-a .sm-grade-letter{background:#183e38;color:#76d6aa}
+body.d2-live-dark .sm-stat-b .sm-grade-letter{background:#46371e;color:#edc16b}
+body.d2-live-dark .sm-stat-c .sm-grade-letter{background:#29394c;color:#b5c5d8}
+body.d2-live-dark .sm-result-count{background:#203a56;color:#a9d1f8}
+body.d2-live-dark .sm-search,body.d2-live-dark .sm-line-filter{background:#101d2e;border-color:#40546c;color:#a9bbcf}
+body.d2-live-dark .sm-search input,body.d2-live-dark .sm-line-filter select,body.d2-live-dark .sm-form input,body.d2-live-dark .sm-form select,body.d2-live-dark .sm-add-line input{background:#101d2e;color:#e6edf5;border-color:#40546c}
+body.d2-live-dark .sm-search input::placeholder,body.d2-live-dark .sm-form input::placeholder,body.d2-live-dark .sm-add-line input::placeholder{color:#788da5}
+body.d2-live-dark .sm-filter-btn{background:#24466a;color:#c7e2ff}
+body.d2-live-dark .sm-reset-btn,body.d2-live-dark .sm-text-btn{color:#8fc5ff}
+body.d2-live-dark .sm-card-divider,body.d2-live-dark .sm-line-row{border-color:#30445b;background-color:transparent}
+body.d2-live-dark .sm-process-label,body.d2-live-dark .sm-card-metric span{color:#9fb2c8}
+body.d2-live-dark .sm-card-footer .sm-line-pill{background:#263b53;color:#c1d6eb}
+body.d2-live-dark .sm-footnote{background:#142338;border-top-color:#30445b}
+body.d2-live-dark .sm-empty{color:#a3b5ca}
+body.d2-live-dark .sm-empty small,body.d2-live-dark .sm-empty-note{color:#91a6bf}
+body.d2-live-dark .sm-secondary-btn{background:#203750;color:#c8ddf2;border-color:#405873}
+body.d2-live-dark .sm-heading-icon{background:#203d5c;color:#9bcaff}
+body.d2-live-dark .sm-grade.grade-a,body.d2-live-dark .grade-a{background:#1d443b;color:#8ee0b9}
+body.d2-live-dark .sm-grade.grade-b,body.d2-live-dark .grade-b{background:#4a3b22;color:#f0ca7c}
+body.d2-live-dark .sm-grade.grade-c,body.d2-live-dark .grade-c{background:#473039;color:#f0a4a4}
+body.d2-live-dark .sm-line-state.is-active{color:#78d7a9}
+body.d2-live-dark .sm-line-state.is-inactive{color:#8193a8}
+body.d2-live-dark .sm-form label{color:#b6c7d9}
+body.d2-live-dark .sm-grade-hint{background:#20334a;color:#aebfd2}
+body.d2-live-dark .sm-grade-hint b{color:#d6e7f8}
+body.d2-live-dark .sm-form input:focus,body.d2-live-dark .sm-form select:focus,body.d2-live-dark .sm-add-line input:focus{border-color:#6ea9e4;box-shadow:0 0 0 3px #244b713d}
