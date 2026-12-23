@@ -829,3 +829,38 @@
   .ws-page .fl { flex-wrap: wrap; justify-content: center; gap: 8px; }
   .ws-page .ar { display: none; }
 }
+
+/* STORM LIGHT PALETTE — Weekly Shipment soft blue. Keep data colors distinct but muted. */
+.ws-page:not(.d2-live-dark){--navy:#496b8e;--navy-2:#7898b8;--bl:#789fc5;--te:#78aaa9;--pu:#9a91bd;--gr:#6c9e88;--tx:#344e68;--mu:#7489a0;--line:#d9e5f0;--soft:#f3f7fb;--shadow:0 5px 16px rgba(67,95,128,.055);--shadow-hover:0 9px 22px rgba(67,95,128,.10)}
+body:not(.d2-live-dark).ws-page .d2-ref-sidebar{background:linear-gradient(180deg,#e8f0f9,#dce8f5 58%,#d5e2f1);color:#29435e;border-color:#cfdeed}
+body:not(.d2-live-dark).ws-page .d2-ref-brand{border-bottom-color:#cbd9e8}
+body:not(.d2-live-dark).ws-page .d2-ref-brand strong{color:#29435e}
+body:not(.d2-live-dark).ws-page .d2-ref-brand span{color:#71859c}
+body:not(.d2-live-dark).ws-page .d2-ref-link{color:#526b86}
+body:not(.d2-live-dark).ws-page .d2-ref-link:hover{background:#d5e4f3;color:#294b6c}
+body:not(.d2-live-dark).ws-page .d2-ref-link.is-active{background:#fff;color:#345b80;box-shadow:inset 3px 0 #8baed0}
+body:not(.d2-live-dark).ws-page .d2-ref-promo{background:#d6e4f2;border-color:#c6d7e8}
+body:not(.d2-live-dark).ws-page .d2-ref-promo p{color:#617993}
+body:not(.d2-live-dark).ws-page .ws-top{
+ background:radial-gradient(circle at 10% 15%,rgba(255,255,255,.8),transparent 45%),linear-gradient(120deg,#e4eef9 0%,#d9e8f6 56%,#ccdeef 100%);
+ border:1px solid #c8d9eb;box-shadow:0 12px 28px rgba(82,111,148,.10),inset 0 1px 0 rgba(255,255,255,.9);color:#304b67
+}
+body:not(.d2-live-dark).ws-page .ws-top h1{color:#2d4967}
+body:not(.d2-live-dark).ws-page .ws-top p,body:not(.d2-live-dark).ws-page .ws-eyebrow{color:#6d85a0}
+body:not(.d2-live-dark).ws-page .ws-burger{background:#f5f9fd;color:#587895;border-color:#cbdbea}
+body:not(.d2-live-dark).ws-page .ws-pill,body:not(.d2-live-dark).ws-page .ws-clock-pill{background:rgba(250,253,255,.78);border-color:#c9dbea;color:#4e6d8c}
+body:not(.d2-live-dark).ws-page .ws-clock-zone{background:#e4edf6;color:#607d99}
+body:not(.d2-live-dark).ws-page .ws-tabs{background:#e8f0f8;border-color:#d3e0ed}
+body:not(.d2-live-dark).ws-page .ws-tab.is-on{background:linear-gradient(120deg,#8aa9c8,#6f91b4);color:#fff;box-shadow:0 3px 10px rgba(89,122,158,.18)}
+body:not(.d2-live-dark).ws-page .ph{background:linear-gradient(90deg,#dce8f4,#cbdced);color:#3d5b79}
+body:not(.d2-live-dark).ws-page th{background:#e4edf6;color:#47637f;border-color:#d5e1ed}
+body:not(.d2-live-dark).ws-page th.s{background:#edf3f9;color:#526f8c}
+body:not(.d2-live-dark).ws-page td:first-child{background:#fbfdff;color:#4b6886}
+body:not(.d2-live-dark).ws-page tbody tr:hover td{background:#f1f6fb}
+body:not(.d2-live-dark).ws-page tr.t td{background:#eaf2f9;color:#496987;border-top-color:#b8cde1}
+body:not(.d2-live-dark).ws-page .gs h4,body:not(.d2-live-dark).ws-page .nd b{color:#4b6886}
+body:not(.d2-live-dark).ws-page .bt{background:linear-gradient(120deg,#7f9fbe,#6688aa);box-shadow:0 4px 12px rgba(90,122,157,.16)}
+body:not(.d2-live-dark).ws-page .in h4{color:#4b6886}
+body:not(.d2-live-dark).ws-page .in input:focus{outline-color:#c5d9ec;border-color:#89a9c8}
+body:not(.d2-live-dark).ws-page .ac{background:#f7f5ed;border-color:#e9dfc6}
+body:not(.d2-live-dark).ws-page .ac .ph{background:linear-gradient(90deg,#f2eddf,#e9e1cc);color:#796b4f}
