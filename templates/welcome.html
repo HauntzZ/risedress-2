@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#07142d">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='storm-favicon.svg') }}?v=20261223">
   <title>STORM | Production Intelligence System</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,6 +31,7 @@
     .enter .arrow{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ffffff1a;font-size:17px;transition:transform .25s}
     .welcome:hover .enter .arrow{transform:translateX(4px)}
     .hint{margin:13px 0 0;color:#7895b6;font-size:10px;letter-spacing:.12em}
+    .credit{position:absolute;right:22px;bottom:18px;z-index:4;color:#7f9bb9;font-size:9px;letter-spacing:.12em;text-transform:uppercase;opacity:.82;text-shadow:0 1px 8px #000}
     .corner{position:absolute;bottom:25px;left:0;right:0;display:flex;justify-content:center;gap:22px;color:#6986a9;font-size:9px;letter-spacing:.18em;text-transform:uppercase}
     .corner span+span:before{content:"";display:inline-block;width:3px;height:3px;border-radius:50%;background:#39bfff;vertical-align:middle;margin:0 22px 2px 0}
     .scan{position:absolute;left:0;right:0;top:-20%;height:18%;z-index:1;pointer-events:none;background:linear-gradient(180deg,transparent,#4acaff0c,transparent);animation:scan 9s linear infinite}
@@ -44,7 +46,7 @@
     @keyframes brandEnter{from{opacity:0;transform:translateY(24px) scale(.96);filter:blur(8px)}to{opacity:1;transform:none}}
     @keyframes buttonFloat{50%{transform:translateY(-4px);box-shadow:0 14px 42px #008be655,inset 0 1px #ffffff25}}
     @keyframes scan{to{transform:translateY(700%)}}
-    @media(max-width:640px){.content{width:94vw}.brand{width:108vw;margin-left:-4vw}.subline{letter-spacing:.2em}.corner{bottom:15px;font-size:8px;gap:10px}.corner span+span:before{margin-right:10px}.enter{margin-top:28px}}
+    @media(max-width:640px){.content{width:94vw}.brand{width:108vw;margin-left:-4vw}.subline{letter-spacing:.2em}.corner{bottom:38px;font-size:8px;gap:10px}.credit{right:12px;bottom:12px;font-size:8px}.corner span+span:before{margin-right:10px}.enter{margin-top:28px}}
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
   </style>
 </head>
@@ -115,9 +117,25 @@
       <p class="hint">CLICK ANYWHERE TO CONTINUE</p>
     </section>
     <div class="corner"><span>STORM SYSTEM</span><span>DRESS II SEWING</span><span>LIVE PRODUCTION MONITORING</span></div>
+    <div class="credit">Developt by IE Dress 2</div>
     <div class="transition" aria-hidden="true"></div>
   </main>
   <script src="https://cdn.aidesigner.ai/effects/runtime/v1.js" defer></script>
+  <script>
+    (() => {
+      const removeDesignerCredit = () => {
+        document.querySelectorAll("body *").forEach(el => {
+          if (el.children.length === 0 && /Made in AI Designer/i.test(el.textContent || "")) {
+            const target = el.closest("a,button,[class*='badge'],[class*='watermark'],[id*='badge'],[id*='watermark']") || el;
+            if (target !== document.body) target.remove();
+          }
+        });
+      };
+      removeDesignerCredit();
+      new MutationObserver(removeDesignerCredit).observe(document.body, {childList:true,subtree:true});
+    })();
+  </script>
+
   <script>
     (() => {
       const page = document.getElementById("welcome");
