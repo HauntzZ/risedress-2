@@ -163,8 +163,8 @@ body:not(.d2-live-dark) .wp-foot{color:#91a2b4}
         if (achChart) achChart.destroy();
         const labels = weeks.map(w => "Week " + w.week);
         planChart = new Chart($("wpChart"), {type:"bar",data:{labels,datasets:[
-          {label:"Actual",data:weeks.map(w=>w.actual),backgroundColor:"#2563eb",borderRadius:5},
-          {label:"Plan",data:weeks.map(w=>w.plan),backgroundColor:"#e28a31",borderRadius:5}
+          {label:"Actual",data:weeks.map(w=>w.actual),backgroundColor:document.body.classList.contains("d2-live-dark")?"#2563eb":"#86a9cb",borderRadius:5},
+          {label:"Plan",data:weeks.map(w=>w.plan),backgroundColor:document.body.classList.contains("d2-live-dark")?"#e28a31":"#c5ad8c",borderRadius:5}
         ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom"}},scales:{y:{beginAtZero:true}}}});
         achChart = new Chart($("wpAchChart"), {type:"bar",data:{labels,datasets:[
           {label:"Achievement",data:weeks.map(w=>w.achievement == null ? 0 : Number((w.achievement*100).toFixed(1))),backgroundColor:weeks.map(w=>w.achievement == null ? "#cbd5e1" : w.achievement >= 1 ? "#16a34a" : w.achievement >= .95 ? "#e59a32" : "#dc5a5a"),borderRadius:5}
