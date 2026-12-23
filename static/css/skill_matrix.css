@@ -228,3 +228,28 @@ body:not(.d2-live-dark) .sm-card-footer .sm-line-pill{background:#f0f2f5!importa
 body:not(.d2-live-dark) .sm-footnote{background:#f7f8fa!important;border-top-color:#d9e0e8!important}
 body:not(.d2-live-dark) .sm-card-divider,
 body:not(.d2-live-dark) .sm-line-row{border-color:#e1e5eb!important}
+
+
+/* Final neutral navy/white treatment for all Skill Matrix surfaces in Light Mode. */
+body:not(.d2-live-dark) .sm-header h1,
+body:not(.d2-live-dark) .sm-stat strong,
+body:not(.d2-live-dark) .sm-panel-heading h2,
+body:not(.d2-live-dark) .sm-card-top h3,
+body:not(.d2-live-dark) .sm-card-metric strong{color:#142b4d!important}
+body:not(.d2-live-dark) .sm-eyebrow{color:#1d65b5!important}
+body:not(.d2-live-dark) .sm-subtitle,
+body:not(.d2-live-dark) .sm-panel-heading p,
+body:not(.d2-live-dark) .sm-stat small,
+body:not(.d2-live-dark) .sm-footnote,
+body:not(.d2-live-dark) .sm-process-label,
+body:not(.d2-live-dark) .sm-card-metric span{color:#64748b!important}
+body:not(.d2-live-dark) .sm-search,
+body:not(.d2-live-dark) .sm-line-filter,
+body:not(.d2-live-dark) .sm-search input,
+body:not(.d2-live-dark) .sm-line-filter select,
+body:not(.d2-live-dark) .sm-form input,
+body:not(.d2-live-dark) .sm-form select,
+body:not(.d2-live-dark) .sm-add-line input{background:#fff!important;color:#142b4d!important;border-color:#cbd2dc!important}
+body:not(.d2-live-dark) .sm-filter-btn{background:#1d65b5!important;color:#fff!important}
+body:not(.d2-live-dark) .sm-reset-btn,
+body:not(.d2-live-dark) .sm-text-btn{color:#1d65b5!important}
