@@ -170,3 +170,44 @@ body:not(.d2-live-dark) .sm-heading-icon{background:#e8f1fa;color:#6c8eaf}
 body:not(.d2-live-dark) .sm-grade.grade-a,body:not(.d2-live-dark) .grade-a{background:#e8f4ef;color:#4e9278}
 body:not(.d2-live-dark) .sm-grade.grade-b,body:not(.d2-live-dark) .grade-b{background:#f8f1e3;color:#a88a52}
 body:not(.d2-live-dark) .sm-grade.grade-c,body:not(.d2-live-dark) .grade-c{background:#edf1f6;color:#78899d}
+
+
+/* Skill Matrix — navy typography, blue filters, white cards. */
+body:not(.d2-live-dark) .sm-page{color:#142b4d!important}
+body:not(.d2-live-dark) .sm-header h1,
+body:not(.d2-live-dark) .sm-stat strong,
+body:not(.d2-live-dark) .sm-panel-heading h2,
+body:not(.d2-live-dark) .sm-card-top h3,
+body:not(.d2-live-dark) .sm-card-metric strong{color:#142f56!important}
+body:not(.d2-live-dark) .sm-eyebrow{color:#2b6eae!important}
+body:not(.d2-live-dark) .sm-subtitle,
+body:not(.d2-live-dark) .sm-panel-heading p,
+body:not(.d2-live-dark) .sm-stat small,
+body:not(.d2-live-dark) .sm-footnote{color:#6d8097!important}
+body:not(.d2-live-dark) .sm-live,
+body:not(.d2-live-dark) .sm-user-chip{background:#edf3fa!important;border-color:#d4deeb!important;color:#34577e!important}
+body:not(.d2-live-dark) .sm-stat,
+body:not(.d2-live-dark) .sm-panel,
+body:not(.d2-live-dark) .sm-operator-card{background:#fff!important;border-color:#d5dfeb!important}
+body:not(.d2-live-dark) .sm-stat-total .sm-stat-icon,
+body:not(.d2-live-dark) .sm-heading-icon{background:#e3edf9!important;color:#1e5b9d!important}
+body:not(.d2-live-dark) .sm-result-count{background:#e4eef9!important;color:#1e5b9d!important}
+body:not(.d2-live-dark) .sm-search,
+body:not(.d2-live-dark) .sm-line-filter,
+body:not(.d2-live-dark) .sm-search input,
+body:not(.d2-live-dark) .sm-line-filter select,
+body:not(.d2-live-dark) .sm-form input,
+body:not(.d2-live-dark) .sm-form select,
+body:not(.d2-live-dark) .sm-add-line input{background:#fff!important;color:#183456!important;border-color:#cbd8e7!important}
+body:not(.d2-live-dark) .sm-filter-btn{background:#e2edf9!important;color:#1b5795!important}
+body:not(.d2-live-dark) .sm-reset-btn,
+body:not(.d2-live-dark) .sm-text-btn{color:#2867a8!important}
+body:not(.d2-live-dark) .sm-card-divider,
+body:not(.d2-live-dark) .sm-line-row{border-color:#e1e7ef!important}
+body:not(.d2-live-dark) .sm-process-label,
+body:not(.d2-live-dark) .sm-card-metric span{color:#71839a!important}
+body:not(.d2-live-dark) .sm-card-footer .sm-line-pill{background:#eaf1f9!important;color:#3a5f89!important}
+body:not(.d2-live-dark) .sm-footnote{background:#f4f7fb!important;border-top-color:#dce4ee!important}
+body:not(.d2-live-dark) .sm-grade.grade-a,body:not(.d2-live-dark) .grade-a{background:#e7f3ed!important;color:#397c60!important}
+body:not(.d2-live-dark) .sm-grade.grade-b,body:not(.d2-live-dark) .grade-b{background:#f7f0e1!important;color:#94713a!important}
+body:not(.d2-live-dark) .sm-grade.grade-c,body:not(.d2-live-dark) .grade-c{background:#edf1f6!important;color:#66788e!important}
