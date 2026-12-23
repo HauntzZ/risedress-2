@@ -31,7 +31,10 @@
     .enter .arrow{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ffffff1a;font-size:17px;transition:transform .25s}
     .welcome:hover .enter .arrow{transform:translateX(4px)}
     .hint{margin:13px 0 0;color:#7895b6;font-size:10px;letter-spacing:.12em}
-    .credit{position:absolute;right:22px;bottom:18px;z-index:4;color:#7f9bb9;font-size:9px;letter-spacing:.12em;text-transform:uppercase;opacity:.82;text-shadow:0 1px 8px #000}
+    .credit{position:absolute;right:22px;bottom:18px;z-index:4;display:inline-flex;align-items:center;gap:8px;padding:8px 13px 8px 9px;border:1px solid #dbe7f3;border-radius:999px;background:linear-gradient(180deg,#fff 0%,#edf4fb 100%);color:#17283c;font-size:12px;font-weight:750;letter-spacing:-.015em;text-transform:none;opacity:1;text-shadow:none;box-shadow:0 5px 18px #0005,0 1px 0 #fff inset;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .25s ease,box-shadow .25s ease}
+    .credit:hover{transform:translateY(-2px);box-shadow:0 8px 24px #0007,0 1px 0 #fff inset}
+    .credit-icon{display:grid;place-items:center;width:23px;height:23px;flex:0 0 23px;border-radius:50%;background:linear-gradient(145deg,#e9f8ff,#c9eaff);box-shadow:inset 0 0 0 1px #8dcfff}
+    .credit-icon svg{width:16px;height:16px;display:block}
     .corner{position:absolute;bottom:25px;left:0;right:0;display:flex;justify-content:center;gap:22px;color:#6986a9;font-size:9px;letter-spacing:.18em;text-transform:uppercase}
     .corner span+span:before{content:"";display:inline-block;width:3px;height:3px;border-radius:50%;background:#39bfff;vertical-align:middle;margin:0 22px 2px 0}
     .scan{position:absolute;left:0;right:0;top:-20%;height:18%;z-index:1;pointer-events:none;background:linear-gradient(180deg,transparent,#4acaff0c,transparent);animation:scan 9s linear infinite}
@@ -117,7 +120,15 @@
       <p class="hint">CLICK ANYWHERE TO CONTINUE</p>
     </section>
     <div class="corner"><span>STORM SYSTEM</span><span>DRESS II SEWING</span><span>LIVE PRODUCTION MONITORING</span></div>
-    <div class="credit">Developt by IE Dress 2</div>
+    <div class="credit" aria-label="Developt by IE Dress 2">
+      <span class="credit-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M13.1 2.8 5.4 13h5.1l-.7 8.2L18.7 10h-5.2l-.4-7.2Z" fill="#0879d1" stroke="#07549a" stroke-width="1.15" stroke-linejoin="round"/>
+          <path d="M3.5 7.2h2.2M18.5 16.8h2M17.7 4.1l1.1-1.1M5.2 18.5l1.2-1.2" stroke="#13a8e8" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span>Developt by IE Dress 2</span>
+    </div>
     <div class="transition" aria-hidden="true"></div>
   </main>
   <!-- Local CSS smoke animation; external AIDesigner runtime removed to prevent injected branding. -->
