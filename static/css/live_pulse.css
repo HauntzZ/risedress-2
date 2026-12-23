@@ -1011,3 +1011,18 @@ body:not(.d2-live-dark) .d2-chart-legend,
 body:not(.d2-live-dark) .d2-donut-caption,
 body:not(.d2-live-dark) .d2-donut-center span{color:#647b96!important}
 body:not(.d2-live-dark) .d2-chart-empty{fill:#8495a9!important}
+
+
+/* Monitoring neutral whites and grays; retain navy bars and blue data accents. */
+body:not(.d2-live-dark) main.d2-wrap .d2-hero.d2-ref-hero{background:#fff!important;border-color:#d9e0e8!important;color:#142b4d!important}
+body:not(.d2-live-dark) main.d2-wrap .d2-hero.d2-ref-hero h1,
+body:not(.d2-live-dark) main.d2-wrap .d2-hero.d2-ref-hero .d2-clock-digits{color:#142b4d!important}
+body:not(.d2-live-dark) main.d2-wrap .d2-hero.d2-ref-hero .dash-eyebrow,
+body:not(.d2-live-dark) main.d2-wrap .d2-hero.d2-ref-hero .d2-sub{color:#64748b!important}
+body:not(.d2-live-dark) main.d2-wrap .d2-hero.d2-ref-hero .d2-clock-pill{background:#fff!important;border-color:#d3d9e1!important;color:#17477c!important}
+body:not(.d2-live-dark) main.d2-wrap .d2-hero.d2-ref-hero .d2-clock-zone{background:#f0f2f5!important;color:#315b8a!important}
+body:not(.d2-live-dark) .d2-priority-row{background:#f7f8fa!important;border-color:#d9e0e8!important}
+body:not(.d2-live-dark) .d2-meta-chip,body:not(.d2-live-dark) #pulseLastSync{background:#f0f2f5!important;border-color:#d9e0e8!important;color:#31577f!important}
+body:not(.d2-live-dark) .d2-ref-table th{background:#edf0f4!important;color:#18385f!important}
+body:not(.d2-live-dark) .d2-ref-table td{background:#fff!important;color:#1d3453!important}
+body:not(.d2-live-dark) .d2-ref-table tfoot td{background:#082953!important;color:#fff!important}
