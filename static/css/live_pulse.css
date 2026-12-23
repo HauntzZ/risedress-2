@@ -991,3 +991,23 @@ body:not(.d2-live-dark) .d2-table-wrap{border-color:#d8e4ef!important}
 body:not(.d2-live-dark) .d2-ref-table th{background:#e8f0f8!important;color:#405e7c!important}
 body:not(.d2-live-dark) .d2-ref-table td{background:#fbfdff!important;color:#3b536d!important}
 body:not(.d2-live-dark) .d2-ref-table tfoot td{background:#eaf2fa!important;color:#3a5877!important}
+
+
+/* Reference navy header bars and blue data accents for Monitoring. */
+body:not(.d2-live-dark) main.d2-wrap .d2-hero.d2-ref-hero{background:linear-gradient(110deg,#e8f1fc,#dce9f8 55%,#d1e2f6)!important;border-color:#c9d8e9!important;color:#142e53!important}
+body:not(.d2-live-dark) main.d2-wrap .d2-hero.d2-ref-hero h1,
+body:not(.d2-live-dark) main.d2-wrap .d2-hero.d2-ref-hero .d2-clock-digits{color:#142e53!important}
+body:not(.d2-live-dark) main.d2-wrap .d2-hero.d2-ref-hero .dash-eyebrow,
+body:not(.d2-live-dark) main.d2-wrap .d2-hero.d2-ref-hero .dash-sub{color:#526b89!important}
+body:not(.d2-live-dark) main.d2-wrap .d2-hero.d2-ref-hero .d2-clock-pill{background:#fff!important;border-color:#cbd9e8!important;color:#1a4779!important}
+body:not(.d2-live-dark) main.d2-wrap .d2-hero.d2-ref-hero .d2-clock-zone{background:#e4edf8!important;color:#315b8a!important}
+body:not(.d2-live-dark) .d2-ref-card .d2-card-head{background:#082953!important;color:#fff!important}
+body:not(.d2-live-dark) .d2-ref-card .d2-card-head h2{color:#fff!important}
+body:not(.d2-live-dark) .d2-realtime-head{background:#082953!important;color:#fff!important}
+body:not(.d2-live-dark) .d2-realtime-head strong,
+body:not(.d2-live-dark) .d2-realtime-head span:not(.d2-meta-chip){color:#fff!important}
+body:not(.d2-live-dark) .d2-priority-row{background:#f5f8fc!important;border-color:#d7e1ed!important}
+body:not(.d2-live-dark) .d2-chart-legend,
+body:not(.d2-live-dark) .d2-donut-caption,
+body:not(.d2-live-dark) .d2-donut-center span{color:#647b96!important}
+body:not(.d2-live-dark) .d2-chart-empty{fill:#8495a9!important}
