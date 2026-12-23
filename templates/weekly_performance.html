@@ -37,6 +37,30 @@
 .wp-foot{margin-top:13px;color:#94a3b8;font-size:11px}
 @media(max-width:1050px){.wp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.wp-grid{grid-template-columns:1fr}}
 @media(max-width:620px){.wp-wrap{padding:18px 13px 28px}.wp-kpis{gap:9px}.wp-card{padding:14px}.wp-kpi-value{font-size:22px}.wp-chart{height:250px}}
+
+/* STORM dark theme — Weekly Performance */
+body.d2-live-dark .wp-wrap{color:#e5edf7}
+body.d2-live-dark .wp-head{background:#14243a;border:1px solid #30465f;border-radius:14px;padding:18px 20px}
+body.d2-live-dark .wp-head h1{color:#f0f6ff}
+body.d2-live-dark .wp-eyebrow{color:#83baf0}
+body.d2-live-dark .wp-sub,body.d2-live-dark .wp-updated{color:#9fb2c8}
+body.d2-live-dark .wp-burger{background:#203a56;color:#d5e8fb;border:1px solid #3b5875}
+body.d2-live-dark .wp-month{background:#101d2e;color:#e6edf5;border-color:#40546c;color-scheme:dark}
+body.d2-live-dark .wp-card{background:linear-gradient(145deg,#1b2d43 0%,#17263a 55%,#142338 100%);border:1px solid #344a63;color:#e5edf7;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+body.d2-live-dark .wp-kpi-label,body.d2-live-dark .wp-kpi-note,body.d2-live-dark .wp-legend{color:#aebfd2}
+body.d2-live-dark .wp-kpi-value{color:#f0f6fd}
+body.d2-live-dark .wp-card-head h2{color:#e8f2fc}
+body.d2-live-dark .wp-table{color:#dce7f2}
+body.d2-live-dark .wp-table th{background:#20334b;color:#c8d8e9;border-bottom:1px solid #3a5069}
+body.d2-live-dark .wp-table td{background:#17263a;color:#dce7f2;border-bottom-color:#30445b}
+body.d2-live-dark .wp-table .total td{background:#20344c;color:#eff6ff}
+body.d2-live-dark .wp-empty{color:#9fb2c8}
+body.d2-live-dark .wp-foot{color:#8fa5bd}
+body.d2-live-dark .wp-good{color:#75d6a5}
+body.d2-live-dark .wp-warn{color:#edc16b}
+body.d2-live-dark .wp-bad{color:#ff929b}
+body.d2-live-dark .wp-table small{color:#9fb2c8}
+
 </style>
 {% endblock %}
 {% block content %}
@@ -114,6 +138,9 @@
         return '<tr><td><b>Week ' + w.week + '</b><br><small>' + w.label + '</small></td><td>' + fmt(w.plan) + '</td><td>' + fmt(w.actual) + '</td><td class="' + (w.variance < 0 ? "wp-bad" : "wp-good") + '">' + (w.variance > 0 ? "+" : "") + fmt(w.variance) + '</td><td class="wp-ach ' + cls + '">' + pct(w.achievement) + '</td></tr>';
       }).join("") + '<tr class="total"><td>TOTAL</td><td>' + fmt(data.kpi.plan) + '</td><td>' + fmt(data.kpi.actual) + '</td><td>' + (data.kpi.variance > 0 ? "+" : "") + fmt(data.kpi.variance) + '</td><td>' + pct(data.kpi.achievement) + '</td></tr>' : '<tr><td colspan="5" class="wp-empty">No Excel input found for this period.</td></tr>';
       if (typeof Chart !== "undefined") {
+        const dark = document.body.classList.contains("d2-live-dark");
+        Chart.defaults.color = dark ? "#b7c8da" : "#64748b";
+        Chart.defaults.borderColor = dark ? "rgba(139,163,190,.20)" : "rgba(100,116,139,.16)";
         if (planChart) planChart.destroy();
         if (achChart) achChart.destroy();
         const labels = weeks.map(w => "Week " + w.week);
@@ -134,6 +161,20 @@
   $("wpMonth").addEventListener("change", load);
   load();
   setInterval(load, 60000);
+  const themeObserver = new MutationObserver(() => {
+    const dark = document.body.classList.contains("d2-live-dark");
+    [planChart, achChart].filter(Boolean).forEach(chart => {
+      chart.options.plugins = chart.options.plugins || {};
+      chart.options.plugins.legend = chart.options.plugins.legend || {};
+      chart.options.plugins.legend.labels = {...(chart.options.plugins.legend.labels || {}), color: dark ? "#c1d0df" : "#64748b"};
+      Object.values(chart.options.scales || {}).forEach(scale => {
+        scale.ticks = {...(scale.ticks || {}), color: dark ? "#aebfd2" : "#64748b"};
+        scale.grid = {...(scale.grid || {}), color: dark ? "rgba(139,163,190,.18)" : "rgba(100,116,139,.14)"};
+      });
+      chart.update("none");
+    });
+  });
+  themeObserver.observe(document.body, {attributes:true, attributeFilter:["class"]});
 })();
 </script>
 {% endblock %}
