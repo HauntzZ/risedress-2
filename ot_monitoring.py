@@ -396,6 +396,9 @@ def _aggregate_sections(sections, last):
 def register_ot_routes(app):
     @app.route("/ot-monitoring")
     def ot_monitoring():
+        if not session.get("user_email"):
+            flash("Silakan login untuk membuka OT Monitoring.", "error")
+            return redirect(url_for("login", next=url_for("ot_monitoring")))
         db_error = ""
         try:
             reports = _load_ot_reports()
