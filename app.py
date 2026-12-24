@@ -7,6 +7,8 @@ import urllib.error
 import urllib.request
 from zoneinfo import ZoneInfo
 
+from auth_tokens import encrypt_auth_tokens
+
 from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
 import openpyxl
 import pymysql
@@ -677,6 +679,11 @@ def login():
         session["username"] = profile["username"]
         session["user_email"] = profile.get("email", login_email)
         session["user_role"] = profile["role"]
+        session["supabase_auth_tokens"] = encrypt_auth_tokens({
+            "access_token": access_token,
+            "refresh_token": auth_user.get("refresh_token"),
+            "expires_at": auth_user.get("expires_at"),
+        })
 
         next_url = next_param if _is_safe_url(next_param) else pending_next_url
         session.pop("next_url", None)
@@ -695,6 +702,7 @@ def logout():
     session.pop("user_role", None)
     session.pop("user_id", None)
     session.pop("username", None)
+    session.pop("supabase_auth_tokens", None)
     session.permanent = False
     flash("Sesi input telah ditutup.", "success")
     return redirect(url_for("dashboard"))
