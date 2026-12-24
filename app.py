@@ -1377,29 +1377,51 @@ def skill_matrix_input():
                 ) or []
                 if not active_lines:
                     raise ValueError("Line tidak ditemukan atau sedang nonaktif.")
-                _supabase_rest(
-                    "d2_skill_matrix_operators",
-                    "POST",
-                    payload=[{
-                        "name": name,
-                        "nik": nik,
-                        "process": process,
-                        "smv": round(smv, 3),
-                        "line_code": line_code,
-                        "created_by": session.get("user_id"),
-                        "updated_at": datetime.now(WIB).isoformat(),
-                    }],
-                    prefer="return=minimal",
-                )
-                grade = "A" if smv > 1 else ("B" if smv >= 0.6 else "C")
-                flash(f"Operator {name} berhasil disimpan sebagai Grade {grade}.", "success")
+
+                values = {
+                    "name": name,
+                    "nik": nik,
+                    "process": process,
+                    "smv": round(smv, 3),
+                    "line_code": line_code,
+                    "updated_at": datetime.now(WIB).isoformat(),
+                }
+                if action == "edit_operator":
+                    operator_id = request.form.get("operator_id", "").strip()
+                    if not operator_id:
+                        raise ValueError("ID operator tidak valid.")
+                    existing = _supabase_rest(
+                        "d2_skill_matrix_operators",
+                        query="select=id& id=eq." + quote(operator_id, safe="") + "&limit=1",
+                    ) or []
+                    if not existing:
+                        raise ValueError("Data operator tidak ditemukan. Muat ulang halaman.")
+                    _supabase_rest(
+                        "d2_skill_matrix_operators",
+                        "PATCH",
+                        "id=eq." + quote(operator_id, safe=""),
+                        values,
+                        "return=minimal",
+                    )
+                    grade = "A" if smv > 1 else ("B" if smv >= 0.6 else "C")
+                    flash(f"Data operator {name} berhasil diperbarui. Grade {grade}.", "success")
+                else:
+                    values["created_by"] = session.get("user_id")
+                    _supabase_rest(
+                        "d2_skill_matrix_operators",
+                        "POST",
+                        payload=[values],
+                        prefer="return=minimal",
+                    )
+                    grade = "A" if smv > 1 else ("B" if smv >= 0.6 else "C")
+                    flash(f"Operator {name} berhasil disimpan sebagai Grade {grade}.", "success")
         except ValueError as exc:
             flash(str(exc), "error")
         except Exception as exc:
             app.logger.exception("Skill Matrix save failed")
             message = str(exc)
             if "409" in message or "duplicate" in message.lower() or "23505" in message:
-                message = "NIK sudah terdaftar. Periksa kembali NIK operator."
+                message = "NIK sudah terdaftar pada operator lain. Periksa kembali NIK."
             flash(f"Gagal menyimpan data: {message}", "error")
         return redirect(url_for("skill_matrix_input"))
 
@@ -1414,7 +1436,25 @@ def skill_matrix_input():
             "".join(ch for ch in str(row.get("line_code") or "") if ch.isalpha()),
         ),
     )
-    return render_template("skill_matrix_input.html", lines=lines)
+
+    operators = _supabase_rest(
+        "d2_skill_matrix_operators",
+        query="select=id,name,nik,process,smv,line_code&order=name.asc",
+    ) or []
+    edit_id = request.args.get("edit", "").strip()
+    edit_operator = next(
+        (row for row in operators if str(row.get("id") or "") == edit_id),
+        None,
+    ) if edit_id else None
+    if edit_id and not edit_operator:
+        flash("Data operator yang akan diedit tidak ditemukan.", "error")
+
+    return render_template(
+        "skill_matrix_input.html",
+        lines=lines,
+        operators=operators,
+        edit_operator=edit_operator,
+    )
 
 
 if __name__ == "__main__":
