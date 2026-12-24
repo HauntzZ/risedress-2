@@ -9,7 +9,7 @@
 .ot-head h1{font-size:clamp(25px,3vw,34px);margin:0;color:#173b60;letter-spacing:-.8px}
 .ot-sub{margin:7px 0 0;color:#8294a8;font-size:13px}
 .ot-actions,.ot-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.ot-select,.ot-btn{border:1px solid #dce7f1;border-radius:9px;background:#fff;color:#294a67;padding:10px 13px;font:inherit;font-size:12px}
+.ot-select,.ot-btn,.ot-target{border:1px solid #dce7f1;border-radius:9px;background:#fff;color:#294a67;padding:10px 13px;font:inherit;font-size:12px}
 .ot-btn{cursor:pointer;text-decoration:none;font-weight:700;background:#0b2d55;color:#fff;border-color:#0b2d55}
 .ot-btn.secondary{background:#fff;color:#285781;border-color:#dce7f1}
 .ot-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
@@ -31,13 +31,21 @@
 .ot-table td{padding:12px 10px;border-bottom:1px solid #edf1f5;text-align:right;color:#385873}
 .ot-table tfoot td{font-weight:800;background:#f7fafd;color:#173b60}
 .ot-positive{color:#b45309!important}.ot-negative{color:#16805d!important}
-.ot-empty{text-align:center;padding:55px 20px;color:#8294a8}
-.ot-empty strong{display:block;font-size:17px;color:#355570;margin-bottom:8px}
+.ot-lower{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:16px}
+.ot-target-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:13px;color:#8294a8;font-size:11px}
+.ot-target{width:74px;padding:6px 8px}
+.ot-progress{height:10px;background:#e9eff6;border-radius:99px;overflow:hidden;margin:12px 0 8px}
+.ot-progress>span{display:block;height:100%;background:#1765c4;border-radius:99px;width:0;transition:width .2s}
+.ot-status{font-size:12px;font-weight:750;color:#1765c4}
+.ot-insights{margin:0;padding-left:18px;color:#526e88;font-size:12px;line-height:1.8}
 .ot-meta{font-size:11px;color:#8294a8;margin-top:10px}
 .ot-flash{margin:0 0 15px;padding:12px 14px;border-radius:9px;font-size:12px;background:#eff6ff;color:#285781}
-@media(max-width:900px){.ot-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ot-grid{grid-template-columns:1fr}.ot-wrap{padding:22px 16px}}
-@media(max-width:520px){.ot-kpis{grid-template-columns:1fr 1fr;gap:8px}.ot-card{padding:14px}.ot-kpi{gap:9px}.ot-kpi-icon{width:36px;height:36px}.ot-kpi strong{font-size:17px}.ot-head h1{font-size:24px}}
-@media print{.d2-ref-sidebar,.d2-ref-side-close,.d2-ref-backdrop,.ot-actions,.ot-filters{display:none!important}.d2-ref-main{margin:0!important}.ot-wrap{padding:0}.ot-card{box-shadow:none;break-inside:avoid}}
+.ot-warning{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa}
+.ot-empty{text-align:center;padding:55px 20px;color:#8294a8}
+.ot-empty strong{display:block;font-size:17px;color:#355570;margin-bottom:8px}
+@media(max-width:900px){.ot-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ot-grid,.ot-lower{grid-template-columns:1fr}.ot-wrap{padding:22px 16px}}
+@media(max-width:520px){.ot-kpis{grid-template-columns:1fr 1fr;gap:8px}.ot-card{padding:14px}.ot-kpi{gap:9px}.ot-kpi-icon{width:36px;height:36px}.ot-kpi strong{font-size:17px}.ot-head h1{font-size:24px}.ot-actions{width:100%}}
+@media print{.d2-ref-sidebar,.d2-ref-side-close,.d2-ref-backdrop,.ot-actions,.ot-filters,.ot-target-row{display:none!important}.d2-ref-main{margin:0!important}.ot-wrap{padding:0}.ot-card{box-shadow:none;break-inside:avoid}}
 </style>
 {% endblock %}
 {% block content %}
@@ -54,25 +62,27 @@
           {% for item in reports %}<option value="{{ item.period }}" {% if item.period == selected_period %}selected{% endif %}>{{ item.label }}</option>{% endfor %}
         </select>
         {% if report %}
-        <select class="ot-select" name="section" aria-label="Section" onchange="this.form.submit()">
+        <select class="ot-select" name="group" aria-label="Section" onchange="this.form.submit()">
           <option value="">All Section</option>
-          {% for item in report.sections %}<option value="{{ item.name }}" {% if item.name == selected_section %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+          {% for item in report.group_options %}<option value="{{ item }}" {% if item == selected_group %}selected{% endif %}>{{ item }}</option>{% endfor %}
         </select>
         {% endif %}
       </form>
+      {% if report %}
       <button class="ot-btn secondary" type="button" onclick="window.print()">Print / PDF</button>
       <button class="ot-btn" type="button" id="exportOt">Export Excel</button>
+      {% endif %}
     </div>
   </header>
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}{% for category,message in messages %}<div class="ot-flash">{{ message }}</div>{% endfor %}{% endif %}
-  {% endwith %}
+
+  {% if db_error %}<div class="ot-flash ot-warning">{{ db_error }}</div>{% endif %}
+
   {% if report %}
     {% set ns = namespace(mp=0,plan=0,actual=0) %}
-    {% for s in report.sections %}
+    {% for s in report.groups %}
       {% set ns.mp = ns.mp + s.mp %}
-      {% set ns.plan = ns.plan + s.cum %}
-      {% for i in range(report.last + 1) %}{% set ns.actual = ns.actual + s.reg[i] + s.all[i] %}{% endfor %}
+      {% set ns.plan = ns.plan + s.plan %}
+      {% set ns.actual = ns.actual + s.actual %}
     {% endfor %}
     {% set variance = ns.actual - ns.plan %}
     {% set achievement = (ns.actual / ns.plan * 100) if ns.plan else 0 %}
@@ -80,8 +90,9 @@
       <article class="ot-card ot-kpi"><div class="ot-kpi-icon">◷</div><div><small>Total OT Plan</small><strong>{{ "{:,.1f}".format(ns.plan) }}</strong><em>Hours · MTD budget</em></div></article>
       <article class="ot-card ot-kpi"><div class="ot-kpi-icon">✓</div><div><small>Total OT Actual</small><strong>{{ "{:,.1f}".format(ns.actual) }}</strong><em>Regular + All In</em></div></article>
       <article class="ot-card ot-kpi"><div class="ot-kpi-icon">↕</div><div><small>Variance</small><strong class="{{ 'ot-positive' if variance > 0 else 'ot-negative' }}">{{ "{:+,.1f}".format(variance) }}</strong><em>Actual − Plan (Hours)</em></div></article>
-      <article class="ot-card ot-kpi"><div class="ot-kpi-icon">◎</div><div><small>Achievement vs Plan</small><strong>{{ "{:.1f}%".format(achievement) }}</strong><em>{{ ns.mp|int }} MP · {{ report.hk }}/{{ report.hkTotal|int }} working days</em></div></article>
+      <article class="ot-card ot-kpi"><div class="ot-kpi-icon">◉</div><div><small>OT Cost (Actual)</small><strong>Rp {{ "{:,.0f}".format(ns.actual * report.rate) }}</strong><em>Based on hourly wage rate</em></div></article>
     </section>
+
     <section class="ot-grid">
       <article class="ot-card">
         <h2>OT Trend (Weekly) <span>Plan · Actual · Variance</span></h2>
@@ -92,67 +103,161 @@
         <div class="ot-chart"><canvas id="otSection"></canvas></div>
       </article>
     </section>
-    <section class="ot-card">
-      <h2>OT Detail by Section <span>Hours</span></h2>
-      <div class="ot-table-wrap">
-        <table class="ot-table" id="otTable">
-          <thead><tr><th>Section</th><th>MP</th><th>OT Plan</th><th>Regular</th><th>All In</th><th>OT Actual</th><th>Variance</th><th>Variance %</th></tr></thead>
-          <tbody>
-          {% set totals = namespace(mp=0,plan=0,reg=0,all=0,actual=0) %}
-          {% for s in report.sections %}
-            {% set reg = s.reg[:report.last + 1]|sum %}
-            {% set allin = s.all[:report.last + 1]|sum %}
-            {% set actual = reg + allin %}
-            {% set var = actual - s.cum %}
-            {% set totals.mp = totals.mp + s.mp %}{% set totals.plan = totals.plan + s.cum %}
-            {% set totals.reg = totals.reg + reg %}{% set totals.all = totals.all + allin %}{% set totals.actual = totals.actual + actual %}
-            <tr><td>{{ s.name }}</td><td>{{ s.mp|int }}</td><td>{{ "{:,.1f}".format(s.cum) }}</td><td>{{ "{:,.1f}".format(reg) }}</td><td>{{ "{:,.1f}".format(allin) }}</td><td>{{ "{:,.1f}".format(actual) }}</td><td class="{{ 'ot-positive' if var > 0 else 'ot-negative' }}">{{ "{:+,.1f}".format(var) }}</td><td>{{ "{:+,.1f}%".format((var/s.cum*100) if s.cum else 0) }}</td></tr>
-          {% endfor %}
-          </tbody>
-          <tfoot><tr><td>Total</td><td>{{ totals.mp|int }}</td><td>{{ "{:,.1f}".format(totals.plan) }}</td><td>{{ "{:,.1f}".format(totals.reg) }}</td><td>{{ "{:,.1f}".format(totals.all) }}</td><td>{{ "{:,.1f}".format(totals.actual) }}</td><td>{{ "{:+,.1f}".format(totals.actual-totals.plan) }}</td><td>{{ "{:+,.1f}%".format(((totals.actual-totals.plan)/totals.plan*100) if totals.plan else 0) }}</td></tr></tfoot>
-        </table>
+
+    <section class="ot-lower">
+      <article class="ot-card">
+        <h2>OT Detail by Section <span>Hours</span></h2>
+        <div class="ot-table-wrap">
+          <table class="ot-table" id="otTable">
+            <thead><tr><th>Section</th><th>OT Plan (Hrs)</th><th>OT Actual (Hrs)</th><th>Variance (Hrs)</th><th>Variance (%)</th></tr></thead>
+            <tbody>
+            {% for s in report.groups %}
+              {% set var = s.actual - s.plan %}
+              <tr>
+                <td>{{ s.name }}</td>
+                <td>{{ "{:,.1f}".format(s.plan) }}</td>
+                <td>{{ "{:,.1f}".format(s.actual) }}</td>
+                <td class="{{ 'ot-positive' if var > 0 else 'ot-negative' }}">{{ "{:+,.1f}".format(var) }}</td>
+                <td>{{ "{:+,.1f}%".format((var / s.plan * 100) if s.plan else 0) }}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+            <tfoot><tr><td>Total</td><td>{{ "{:,.1f}".format(ns.plan) }}</td><td>{{ "{:,.1f}".format(ns.actual) }}</td><td>{{ "{:+,.1f}".format(variance) }}</td><td>{{ "{:+,.1f}%".format((variance / ns.plan * 100) if ns.plan else 0) }}</td></tr></tfoot>
+          </table>
+        </div>
+        <p class="ot-meta">Last Update: {{ report.updated_label or report.uploaded_at }} · File: {{ report.filename }} · Uploaded by: {{ report.uploaded_by }}</p>
+      </article>
+
+      <div>
+        <article class="ot-card">
+          <h2>OT Achievement vs Plan</h2>
+          <div class="ot-target-row">
+            <label for="otTarget">Target ≤ <input class="ot-target" id="otTarget" type="number" min="1" max="300" step="1" value="110"> %</label>
+            <span id="otStatus" class="ot-status"></span>
+          </div>
+          <strong id="otAchievement" style="font-size:28px;color:#173b60">{{ "{:.1f}%".format(achievement) }}</strong>
+          <div class="ot-progress"><span id="otProgress"></span></div>
+          <p class="ot-meta">Actual vs Plan · {{ ns.mp|int }} MP · {{ report.hk }}/{{ report.hkTotal|int }} working days elapsed</p>
+        </article>
+        <article class="ot-card" style="margin-top:16px">
+          <h2>Key Insights</h2>
+          <ul class="ot-insights" id="otInsights"></ul>
+        </article>
       </div>
-      <p class="ot-meta">Last Update: {{ report.updated_label or report.uploaded_at }} · File: {{ report.filename }} · Uploaded by: {{ report.uploaded_by }}</p>
     </section>
+
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script>
       const otReport = {{ report|tojson }};
-      const sectionRows = otReport.sections.map(s => {
-        const actual = s.reg.slice(0, otReport.last + 1).reduce((a,b)=>a+b,0) + s.all.slice(0, otReport.last + 1).reduce((a,b)=>a+b,0);
-        return {name:s.name,plan:s.cum,actual};
+      const groups = otReport.groups || [];
+      const allSections = otReport.all_sections || [];
+      const visibleSections = otReport.sections || [];
+      const fmt = value => Number(value || 0).toLocaleString("en-US", {maximumFractionDigits:1, minimumFractionDigits:1});
+      const signed = value => (value > 0 ? "+" : "") + fmt(value);
+      const totalPlan = groups.reduce((sum, item) => sum + Number(item.plan || 0), 0);
+      const totalActual = groups.reduce((sum, item) => sum + Number(item.actual || 0), 0);
+      const achievement = totalPlan ? totalActual / totalPlan * 100 : 0;
+
+      const firstDay = new Date(otReport.dates[0] + "T00:00:00Z");
+      const firstOffset = (firstDay.getUTCDay() + 6) % 7;
+      const workdayFlags = otReport.dates.map((iso, index) => {
+        const day = new Date(iso + "T00:00:00Z").getUTCDay();
+        return day !== 0 && allSections.some(section => Number(section.reg?.[index] || 0) > 0);
       });
-      const byWeek = new Map();
-      otReport.dates.forEach((iso,i) => {
-        if (i > otReport.last) return;
-        const d = new Date(iso+"T00:00:00");
-        const monday = new Date(d); monday.setDate(d.getDate() - ((d.getDay()+6)%7));
-        const key = monday.toISOString().slice(0,10);
-        if (!byWeek.has(key)) byWeek.set(key,{label:"W"+(byWeek.size+1),plan:0,actual:0});
-        const w = byWeek.get(key);
-        w.actual += otReport.sections.reduce((sum,s)=>sum+s.reg[i]+s.all[i],0);
+      const countedWorkdays = Math.max(1, workdayFlags.filter(Boolean).length);
+      const weekly = [];
+      otReport.dates.forEach((iso, index) => {
+        if (index > otReport.last) return;
+        const weekIndex = Math.floor((index + firstOffset) / 7);
+        weekly[weekIndex] ||= {label:"W" + (weekIndex + 1), plan:0, actual:0, workdays:0};
+        const item = weekly[weekIndex];
+        item.actual += visibleSections.reduce((sum, section) =>
+          sum + Number(section.reg?.[index] || 0) + Number(section.all?.[index] || 0), 0);
+        if (workdayFlags[index]) {
+          item.workdays += 1;
+          item.plan += totalPlan / countedWorkdays;
+        }
       });
-      const workdays = Math.max(1, otReport.hk);
-      const totalPlan = otReport.sections.reduce((sum,s)=>sum+s.cum,0);
-      const weeks = [...byWeek.values()];
-      weeks.forEach(w => w.plan = totalPlan / workdays * Math.min(5, Math.max(1, Math.round(workdays/weeks.length))));
-      if (weeks.length && totalPlan) weeks[weeks.length-1].plan = Math.max(0,totalPlan-weeks.slice(0,-1).reduce((a,w)=>a+w.plan,0));
+
       if (window.Chart) {
-        new Chart(document.getElementById("otTrend"), {type:"bar",data:{labels:weeks.map(w=>w.label),datasets:[
-          {label:"Plan",data:weeks.map(w=>w.plan),backgroundColor:"#b4ccee",borderRadius:5},
-          {label:"Actual",data:weeks.map(w=>w.actual),backgroundColor:"#1765c4",borderRadius:5},
-          {label:"Variance",type:"line",data:weeks.map(w=>w.actual-w.plan),borderColor:"#08264c",borderDash:[5,4],pointRadius:3,tension:.25}
-        ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom"}},scales:{y:{beginAtZero:true}}}});
-        new Chart(document.getElementById("otSection"), {type:"doughnut",data:{labels:sectionRows.map(x=>x.name),datasets:[{data:sectionRows.map(x=>x.actual),backgroundColor:["#08264c","#1765c4","#2f80e3","#b4ccee","#123b70","#69748c","#d0d6e0","#9aa6bd","#4c9a9a","#7c91b2"],borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,cutout:"66%",plugins:{legend:{position:"bottom"}}}});
+        new Chart(document.getElementById("otTrend"), {
+          data: {
+            labels: weekly.map(item => item.label),
+            datasets: [
+              {type:"bar", label:"Plan", data:weekly.map(item => item.plan), backgroundColor:"#b4ccee", borderRadius:5},
+              {type:"bar", label:"Actual", data:weekly.map(item => item.actual), backgroundColor:"#1765c4", borderRadius:5},
+              {type:"line", label:"Variance", data:weekly.map(item => item.actual - item.plan), borderColor:"#08264c", borderDash:[5,4], pointRadius:3, tension:.25, yAxisID:"y1"}
+            ]
+          },
+          options: {
+            responsive:true, maintainAspectRatio:false,
+            plugins:{legend:{position:"bottom"}},
+            scales:{
+              y:{beginAtZero:true, title:{display:true,text:"Hours"}},
+              y1:{position:"right", grid:{drawOnChartArea:false}, title:{display:true,text:"Variance (Hours)"}}
+            }
+          }
+        });
+        new Chart(document.getElementById("otSection"), {
+          type:"doughnut",
+          data:{
+            labels:groups.map(item => item.name),
+            datasets:[{data:groups.map(item => item.actual), backgroundColor:["#08264c","#1765c4","#2f80e3","#b4ccee","#123b70","#69748c","#d0d6e0","#9aa6bd"], borderWidth:2, borderColor:"#fff"}]
+          },
+          options:{responsive:true, maintainAspectRatio:false, cutout:"66%", plugins:{legend:{position:"bottom"}}}
+        });
       }
-      document.getElementById("exportOt").addEventListener("click",()=>{
-        const rows=[["Section","MP","OT Plan","Regular","All In","OT Actual","Variance","Variance %"]];
-        otReport.sections.forEach(s=>{const reg=s.reg.slice(0,otReport.last+1).reduce((a,b)=>a+b,0);const all=s.all.slice(0,otReport.last+1).reduce((a,b)=>a+b,0);const actual=reg+all;const variance=actual-s.cum;rows.push([s.name,s.mp,s.cum,reg,all,actual,variance,s.cum?variance/s.cum*100:0]);});
-        const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
-        const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="OT_Monitoring_"+otReport.period+".csv";a.click();URL.revokeObjectURL(a.href);
+
+      const targetInput = document.getElementById("otTarget");
+      try { targetInput.value = localStorage.getItem("ot_monitoring_target") || "110"; } catch (_) {}
+      function updateTarget() {
+        const target = Math.max(1, Number(targetInput.value) || 110);
+        const within = achievement <= target;
+        document.getElementById("otAchievement").textContent = fmt(achievement) + "%";
+        document.getElementById("otProgress").style.width = Math.min(100, achievement / target * 100) + "%";
+        document.getElementById("otStatus").textContent = within ? "✓ On Track" : "! Over Target";
+        document.getElementById("otStatus").style.color = within ? "#1765c4" : "#b45309";
+        const highest = [...groups].sort((a,b) => b.actual - a.actual)[0];
+        const over = groups.filter(item => item.actual > item.plan).sort((a,b) => (b.actual-b.plan) - (a.actual-a.plan)).slice(0,2);
+        const insights = [
+          "OT Actual is " + fmt(Math.abs(achievement - 100)) + "% " + (achievement > 100 ? "higher" : "lower") + " than Plan (" + signed(totalActual-totalPlan) + " Hrs).",
+          highest ? highest.name + " contributes the highest OT (" + fmt(totalActual ? highest.actual/totalActual*100 : 0) + "%)." : "No section data available.",
+          over.length ? "Focus on OT control in " + over.map(item=>item.name).join(" & ") + "." : "All sections are within plan."
+        ];
+        document.getElementById("otInsights").innerHTML = insights.map(item => "<li>" + item + "</li>").join("");
+        try { localStorage.setItem("ot_monitoring_target", String(target)); } catch (_) {}
+      }
+      targetInput.addEventListener("change", updateTarget);
+      updateTarget();
+
+      document.getElementById("exportOt")?.addEventListener("click", () => {
+        if (!window.XLSX) return alert("Excel export library is not available. Please try again.");
+        const workbook = XLSX.utils.book_new();
+        const summary = [
+          ["OT Monitoring", otReport.label],
+          ["Total OT Plan (Hours)", totalPlan],
+          ["Total OT Actual (Hours)", totalActual],
+          ["Variance (Hours)", totalActual-totalPlan],
+          ["Achievement (%)", achievement],
+          ["OT Cost (Actual)", totalActual*Number(otReport.rate || 0)],
+          ["Uploaded By", otReport.uploaded_by || "-"],
+          ["File", otReport.filename || "-"]
+        ];
+        const detail = [["Section","MP","Budget","OT Plan","Regular","All In","OT Actual","Variance","Variance %"]];
+        groups.forEach(item => detail.push([item.name,item.mp,item.budget,item.plan,item.regular,item.all_in,item.actual,item.actual-item.plan,item.plan?(item.actual-item.plan)/item.plan*100:0]));
+        const weeklyRows = [["Week","Working Days","Plan","Actual","Variance"], ...weekly.map(item=>[item.label,item.workdays,item.plan,item.actual,item.actual-item.plan])];
+        XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(summary), "Summary");
+        XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(detail), "Section");
+        XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(weeklyRows), "Weekly");
+        XLSX.writeFile(workbook, "OT_Monitoring_" + otReport.period + ".xlsx");
       });
     </script>
   {% else %}
-    <section class="ot-card ot-empty"><strong>Belum ada data OT Monitoring</strong>Login melalui menu Input Harian untuk mengunggah file Kontrol OT Dress 2.</section>
+    <section class="ot-card ot-empty">
+      <strong>Belum ada data OT Monitoring</strong>
+      {% if db_error %}Database OT belum dapat dibaca. Periksa konfigurasi Supabase project tesabcd.{% else %}Login melalui menu Input Harian untuk mengunggah file Kontrol OT Dress 2.{% endif %}
+    </section>
   {% endif %}
 </main>
 {% endblock %}
