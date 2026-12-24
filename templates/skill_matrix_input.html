@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}IE D2 · Input Skill Matrix{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/skill_matrix.css') }}?v=20261222">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/skill_matrix.css') }}?v=20261224edit">
 {% endblock %}
 {% block content %}
 <main class="sm-page">
@@ -28,22 +28,36 @@
   {% endwith %}
 
   <div class="sm-input-grid">
-    <section class="sm-panel sm-form-panel">
+    <section class="sm-panel sm-form-panel" id="operator-form">
       <div class="sm-panel-heading">
-        <div><h2>Tambah Operator</h2><p>Masukkan data operator sewing yang baru.</p></div>
-        <span class="sm-heading-icon">＋</span>
+        <div>
+          <h2>{{ 'Edit Operator' if edit_operator else 'Tambah Operator' }}</h2>
+          <p>{{ 'Perbaiki data operator yang dipilih, lalu simpan perubahan.' if edit_operator else 'Masukkan data operator sewing yang baru.' }}</p>
+        </div>
+        <span class="sm-heading-icon">{{ '✎' if edit_operator else '＋' }}</span>
       </div>
       <form method="post" action="{{ url_for('skill_matrix_input') }}" class="sm-form">
-        <input type="hidden" name="action" value="add_operator">
-        <label>Nama Operator<input name="name" type="text" maxlength="120" placeholder="Nama lengkap operator" required></label>
-        <label>NIK<input name="nik" type="text" maxlength="40" placeholder="Nomor Induk Karyawan" required></label>
-        <label>Proses<input name="process" type="text" maxlength="120" placeholder="Contoh: Attach Collar" required></label>
+        <input type="hidden" name="action" value="{{ 'edit_operator' if edit_operator else 'add_operator' }}">
+        {% if edit_operator %}
+        <input type="hidden" name="operator_id" value="{{ edit_operator.id }}">
+        {% endif %}
+        <label>Nama Operator<input name="name" type="text" maxlength="120" placeholder="Nama lengkap operator" value="{{ edit_operator.name if edit_operator else '' }}" required></label>
+        <label>NIK<input name="nik" type="text" maxlength="40" placeholder="Nomor Induk Karyawan" value="{{ edit_operator.nik if edit_operator else '' }}" required></label>
+        <label>Proses<input name="process" type="text" maxlength="120" placeholder="Contoh: Attach Collar" value="{{ edit_operator.process if edit_operator else '' }}" required></label>
         <div class="sm-form-row">
-          <label>SMV (Menit)<input name="smv" type="number" min="0.001" step="0.001" placeholder="Contoh: 1.25" required></label>
-          <label>Nama Line<select name="line_code" required><option value="">Pilih Line</option>{% for line in lines if line.is_active %}<option value="{{ line.line_code }}">Line {{ line.line_code }}</option>{% endfor %}</select></label>
+          <label>SMV (Menit)<input name="smv" type="number" min="0.001" step="0.001" placeholder="Contoh: 1.25" value="{{ edit_operator.smv if edit_operator else '' }}" required></label>
+          <label>Nama Line<select name="line_code" required>
+            <option value="">Pilih Line</option>
+            {% for line in lines if line.is_active or (edit_operator and line.line_code == edit_operator.line_code) %}
+            <option value="{{ line.line_code }}" {{ 'selected' if edit_operator and line.line_code == edit_operator.line_code else '' }}>Line {{ line.line_code }}</option>
+            {% endfor %}
+          </select></label>
         </div>
         <div class="sm-grade-hint"><b>Grade otomatis</b><span>A &gt; 1,00</span><span>B 0,60–1,00</span><span>C &lt; 0,60 min</span></div>
-        <button class="sm-primary-btn sm-submit" type="submit">Simpan Operator <span>→</span></button>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <button class="sm-primary-btn sm-submit" type="submit">{{ 'Simpan Perubahan' if edit_operator else 'Simpan Operator' }} <span>→</span></button>
+          {% if edit_operator %}<a class="sm-secondary-btn" href="{{ url_for('skill_matrix_input') }}">Batal Edit</a>{% endif %}
+        </div>
       </form>
     </section>
 
@@ -75,6 +89,35 @@
       </div>
     </section>
   </div>
+
+  <section class="sm-panel" style="margin-top:22px">
+    <div class="sm-panel-heading">
+      <div><h2>Data Operator Tersimpan</h2><p>{{ operators|length }} operator · Pilih Edit untuk memperbaiki data yang typo.</p></div>
+      <span class="sm-result-count">{{ operators|length }} data</span>
+    </div>
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;min-width:760px">
+        <thead><tr style="text-align:left;border-bottom:1px solid var(--border-color,#dce3eb)">
+          <th style="padding:12px 10px">Nama Operator</th><th style="padding:12px 10px">NIK</th><th style="padding:12px 10px">Proses</th><th style="padding:12px 10px">SMV</th><th style="padding:12px 10px">Line</th><th style="padding:12px 10px">Aksi</th>
+        </tr></thead>
+        <tbody>
+        {% for op in operators %}
+          <tr style="border-bottom:1px solid var(--border-color,#e5eaf0)">
+            <td style="padding:11px 10px;font-weight:600">{{ op.name }}</td>
+            <td style="padding:11px 10px">{{ op.nik }}</td>
+            <td style="padding:11px 10px">{{ op.process }}</td>
+            <td style="padding:11px 10px">{{ '%.3f'|format(op.smv|float) }}</td>
+            <td style="padding:11px 10px">Line {{ op.line_code }}</td>
+            <td style="padding:11px 10px"><a class="sm-text-btn" href="{{ url_for('skill_matrix_input', edit=op.id) }}#operator-form">✎ Edit</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" style="padding:18px;text-align:center">Belum ada data operator.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
   <p class="sm-security-note">Akses input hanya untuk akun dengan role Admin. NIK disimpan sebagai identitas internal dan tidak ditampilkan pada direktori Skill Matrix.</p>
 </main>
 {% endblock %}
