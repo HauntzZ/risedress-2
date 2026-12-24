@@ -1,114 +1,60 @@
 {% extends "base.html" %}
-
 {% block title %}Upload Excel Harian - Dress II Sewing Performance{% endblock %}
 {% block body_class %}input-page{% endblock %}
-
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/input_harian.css') }}?v=3">
+<style>
+.ot-upload-panel{margin-top:24px;border:1px solid #dce8f2;border-radius:14px;background:#fff;padding:22px}
+.ot-upload-panel h2{margin:0 0 7px;color:#203c59;font-size:19px}
+.ot-upload-panel p{margin:0 0 16px;color:#778da3;font-size:12px;line-height:1.6}
+.ot-upload-panel .ot-format{display:inline-block;margin-bottom:12px;padding:5px 9px;border-radius:6px;background:#eaf3fa;color:#3979ae;font-size:10px;font-weight:800}
+.ot-upload-panel .file-dropzone{margin-top:8px}
+.ot-upload-panel .submit-btn{margin-top:16px}
+</style>
 {% endblock %}
-
 {% block content %}
 <div class="input-wrapper">
+  <div class="input-header">
+    <div><span class="eyebrow">PRODUCTION MANAGEMENT</span><h1>Upload Data Harian</h1><p>Upload file Excel untuk update dashboard produksi dan OT Monitoring.{% if user_email %} · Mode input: <strong>{{ user_email }}</strong>{% endif %}</p></div>
+    <div class="header-actions"><a href="{{ url_for('dashboard') }}" class="back-btn">← Kembali ke Dashboard</a><a href="{{ url_for('logout') }}" class="back-btn">Keluar Input</a></div>
+  </div>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+  {% endwith %}
+  <form method="POST" action="{{ url_for('input_harian') }}" enctype="multipart/form-data" class="production-form">
+    <div class="form-heading"><div><h2>Upload File Produksi</h2><p>{% if excel_exists %}Master Excel terdeteksi. Backup otomatis dibuat sebelum file diperbarui.{% else %}Master Excel belum ditemukan. Gunakan mode <strong>Replace Master Workbook</strong>.{% endif %}</p></div><span class="required-note">.xlsx</span></div>
+    <div class="form-section"><h3>Pengaturan Upload</h3><div class="form-group"><label for="mode">Mode Upload</label><select id="mode" name="mode"><option value="merge">Merge ke Sheet Input (INPUT_ACTUAL / JAM / LOADING / PLAN)</option><option value="replace_master">Replace Master Workbook (.xlsx lengkap)</option></select></div></div>
+    <div class="form-section"><h3>File Harian</h3><label for="excel_file" class="file-dropzone" id="dropzone"><input id="excel_file" name="excel_file" type="file" accept=".xlsx" required><span class="file-title">Klik atau seret file ke sini</span><span class="file-hint">Format yang didukung: .xlsx (pastikan file master tidak sedang dibuka di Excel)</span><span class="file-name" id="fileName"></span></label></div>
+    <div class="form-footer"><button type="reset" class="reset-btn" id="resetBtn">Reset</button><button type="submit" class="submit-btn">Upload &amp; Proses Excel</button></div>
+  </form>
 
-    <div class="input-header">
-        <div>
-            <span class="eyebrow">PRODUCTION MANAGEMENT</span>
-            <h1>Upload Data Harian</h1>
-            <p>
-                Upload file Excel (.xlsx) untuk update data produksi.
-                {% if user_email %}
-                    · Mode input: <strong>{{ user_email }}</strong>
-                {% endif %}
-            </p>
-        </div>
-
-        <div class="header-actions">
-            <a href="{{ url_for('dashboard') }}" class="back-btn">← Kembali ke Dashboard</a>
-            <a href="{{ url_for('logout') }}" class="back-btn">Keluar Input</a>
-        </div>
-    </div>
-
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            <div class="flash-stack">
-                {% for category, message in messages %}
-                    <div class="flash flash-{{ category }}">{{ message }}</div>
-                {% endfor %}
-            </div>
-        {% endif %}
-    {% endwith %}
-
-    <form method="POST" action="{{ url_for('input_harian') }}" enctype="multipart/form-data" class="production-form">
-
-        <div class="form-heading">
-            <div>
-                <h2>Upload File Produksi</h2>
-                <p>
-                    {% if excel_exists %}
-                        Master Excel terdeteksi. Backup otomatis dibuat sebelum file diperbarui.
-                    {% else %}
-                        Master Excel belum ditemukan. Gunakan mode <strong>Replace Master Workbook</strong>.
-                    {% endif %}
-                </p>
-            </div>
-            <span class="required-note">.xlsx</span>
-        </div>
-
-        <div class="form-section">
-            <h3>Pengaturan Upload</h3>
-            <div class="form-group">
-                <label for="mode">Mode Upload</label>
-                <select id="mode" name="mode">
-                    <option value="merge">Merge ke Sheet Input (INPUT_ACTUAL / JAM / LOADING / PLAN)</option>
-                    <option value="replace_master">Replace Master Workbook (.xlsx lengkap)</option>
-                </select>
-            </div>
-        </div>
-
-        <div class="form-section">
-            <h3>File Harian</h3>
-            <label for="excel_file" class="file-dropzone" id="dropzone">
-                <input id="excel_file" name="excel_file" type="file" accept=".xlsx" required>
-                <span class="file-title">Klik atau seret file ke sini</span>
-                <span class="file-hint">Format yang didukung: .xlsx (pastikan file master tidak sedang dibuka di Excel)</span>
-                <span class="file-name" id="fileName"></span>
-            </label>
-        </div>
-
-        <div class="form-footer">
-            <button type="reset" class="reset-btn" id="resetBtn">Reset</button>
-            <button type="submit" class="submit-btn">Upload &amp; Proses Excel</button>
-        </div>
-
+  <section class="ot-upload-panel">
+    <span class="ot-format">OT CALC · .XLS / .XLSX</span>
+    <h2>Upload Excel Kontrol OT</h2>
+    <p>Upload workbook <strong>Kontrol OT Dress 2</strong> untuk memperbarui OT Monitoring. Data akan disimpan berdasarkan periode pada file; jika periode yang sama sudah ada, data periode tersebut akan diperbarui. Akses upload menggunakan login Input Harian yang sama.</p>
+    <form method="POST" action="{{ url_for('upload_ot_excel') }}" enctype="multipart/form-data">
+      <label for="ot_excel_file" class="file-dropzone" id="otDropzone">
+        <input id="ot_excel_file" name="ot_excel_file" type="file" accept=".xls,.xlsx" required>
+        <span class="file-title">Klik atau seret file Kontrol OT ke sini</span>
+        <span class="file-hint">Format .xls atau .xlsx · Maksimal 20 MB · Sheet: Periode salary</span>
+        <span class="file-name" id="otFileName"></span>
+      </label>
+      <div class="form-footer"><button type="reset" class="reset-btn" id="otResetBtn">Reset</button><button type="submit" class="submit-btn">Upload &amp; Update OT Monitoring</button></div>
     </form>
-
+  </section>
 </div>
-
 <script>
-    const input = document.getElementById("excel_file");
-    const fileName = document.getElementById("fileName");
-    const dropzone = document.getElementById("dropzone");
-    const resetBtn = document.getElementById("resetBtn");
-
-    input.addEventListener("change", () => {
-        fileName.textContent = input.files.length ? `File dipilih: ${input.files[0].name}` : "";
-    });
-
-    dropzone.addEventListener("dragover", (e) => {
-        e.preventDefault();
-        dropzone.classList.add("is-dragover");
-    });
-
-    dropzone.addEventListener("dragleave", () => {
-        dropzone.classList.remove("is-dragover");
-    });
-
-    dropzone.addEventListener("drop", () => {
-        dropzone.classList.remove("is-dragover");
-    });
-
-    resetBtn.addEventListener("click", () => {
-        fileName.textContent = "";
-    });
+  const input = document.getElementById("excel_file"), fileName = document.getElementById("fileName"), dropzone = document.getElementById("dropzone"), resetBtn = document.getElementById("resetBtn");
+  input?.addEventListener("change", () => { fileName.textContent = input.files.length ? "File dipilih: " + input.files[0].name : ""; });
+  dropzone?.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("is-dragover"); });
+  dropzone?.addEventListener("dragleave", () => dropzone.classList.remove("is-dragover"));
+  dropzone?.addEventListener("drop", () => dropzone.classList.remove("is-dragover"));
+  resetBtn?.addEventListener("click", () => { fileName.textContent = ""; });
+  const otInput=document.getElementById("ot_excel_file"),otName=document.getElementById("otFileName"),otZone=document.getElementById("otDropzone");
+  otInput?.addEventListener("change",()=>{otName.textContent=otInput.files.length?"File dipilih: "+otInput.files[0].name:"";});
+  otZone?.addEventListener("dragover",e=>{e.preventDefault();otZone.classList.add("is-dragover");});
+  otZone?.addEventListener("dragleave",()=>otZone.classList.remove("is-dragover"));
+  otZone?.addEventListener("drop",()=>otZone.classList.remove("is-dragover"));
+  document.getElementById("otResetBtn")?.addEventListener("click",()=>{otName.textContent="";});
 </script>
 {% endblock %}
