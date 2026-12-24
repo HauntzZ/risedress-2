@@ -342,12 +342,35 @@ def _supabase_request(path, method="GET", payload=None, prefer=None):
         raise RuntimeError("Supabase OT database tidak dapat dihubungi.") from None
 
 
+def _supabase_public_read(path):
+    supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    publishable_key = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "").strip()
+    if not supabase_url or not publishable_key:
+        raise RuntimeError("Konfigurasi Supabase belum lengkap.")
+    req = Request(
+        f"{supabase_url}/rest/v1/{path}",
+        headers={
+            "apikey": publishable_key,
+            "Accept": "application/json",
+        },
+        method="GET",
+    )
+    try:
+        with urlopen(req, timeout=20) as response:
+            body = response.read()
+            return json.loads(body.decode("utf-8")) if body else None
+    except HTTPError as exc:
+        raise RuntimeError(f"Supabase OT database request gagal (HTTP {exc.code}).") from None
+    except (URLError, TimeoutError, json.JSONDecodeError):
+        raise RuntimeError("Supabase OT database tidak dapat dihubungi.") from None
+
+
 def _load_ot_reports():
     query = urlencode({
         "select": "period,label,payload,uploaded_by_email,updated_at",
         "order": "period.desc",
     })
-    rows = _supabase_request(f"ot_monitoring_reports?{query}") or []
+    rows = _supabase_public_read(f"ot_monitoring_reports?{query}") or []
     reports = []
     for row in rows:
         payload = row.get("payload")
@@ -396,9 +419,6 @@ def _aggregate_sections(sections, last):
 def register_ot_routes(app):
     @app.route("/ot-monitoring")
     def ot_monitoring():
-        if not session.get("user_email"):
-            flash("Silakan login untuk membuka OT Monitoring.", "error")
-            return redirect(url_for("login", next=url_for("ot_monitoring")))
         db_error = ""
         try:
             reports = _load_ot_reports()
