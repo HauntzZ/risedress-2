@@ -3,7 +3,12 @@
   "builds": [
     {
       "src": "api/index.py",
-      "use": "@vercel/python"
+      "use": "@vercel/python",
+      "config": {
+        "includeFiles": [
+          "Copy of 1. Sewing Performance Desember (update pakai ini).xlsx"
+        ]
+      }
     }
   ],
   "routes": [
