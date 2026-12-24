@@ -6,6 +6,7 @@ import re
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo
 
 from flask import flash, redirect, render_template, request, session, url_for
 from werkzeug.utils import secure_filename
@@ -299,7 +300,7 @@ def _load_ot_reports():
         raw_updated = row.get("updated_at") or report.get("uploaded_at") or ""
         try:
             parsed = datetime.fromisoformat(str(raw_updated).replace("Z", "+00:00"))
-            report["updated_label"] = parsed.astimezone().strftime("%d %b %Y, %H:%M")
+            report["updated_label"] = parsed.astimezone(ZoneInfo("Asia/Jakarta")).strftime("%d %b %Y, %H:%M WIB")
         except (TypeError, ValueError):
             report["updated_label"] = str(raw_updated)
         reports.append(report)
