@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}OT Monitoring - Dress II Sewing Performance{% endblock %}
+{% block body_class %}dash-page d2-ref-page ot-monitoring-page{% endblock %}
+{% block extra_css %}
+<style>
+.ot-wrap{max-width:1600px;margin:0 auto;padding:28px 30px 42px;color:#203c59}
+.ot-head{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+.ot-eyebrow{font-size:10px;letter-spacing:1.7px;font-weight:800;color:#438bc9;text-transform:uppercase;margin:0 0 8px}
+.ot-head h1{font-size:clamp(25px,3vw,34px);margin:0;color:#173b60;letter-spacing:-.8px}
+.ot-sub{margin:7px 0 0;color:#8294a8;font-size:13px}
+.ot-actions,.ot-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ot-select,.ot-btn{border:1px solid #dce7f1;border-radius:9px;background:#fff;color:#294a67;padding:10px 13px;font:inherit;font-size:12px}
+.ot-btn{cursor:pointer;text-decoration:none;font-weight:700;background:#0b2d55;color:#fff;border-color:#0b2d55}
+.ot-btn.secondary{background:#fff;color:#285781;border-color:#dce7f1}
+.ot-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.ot-card{background:#fff;border:1px solid #e1eaf2;border-radius:15px;padding:19px;box-shadow:0 8px 22px rgba(23,59,96,.045);min-width:0}
+.ot-kpi{display:flex;align-items:center;gap:14px}
+.ot-kpi-icon{width:46px;height:46px;display:grid;place-items:center;border-radius:13px;background:#edf4fb;color:#164a78;font-size:21px}
+.ot-kpi small{display:block;color:#8294a8;font-size:11px;font-weight:650;margin-bottom:5px}
+.ot-kpi strong{display:block;color:#173b60;font-size:clamp(19px,2vw,27px);font-weight:800;white-space:nowrap}
+.ot-kpi em{font-style:normal;color:#8294a8;font-size:10px;display:block;margin-top:4px}
+.ot-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:16px;margin-bottom:16px}
+.ot-card h2{font-size:15px;margin:0 0 16px;color:#234765}
+.ot-card h2 span{font-size:11px;color:#8294a8;font-weight:500;float:right}
+.ot-chart{width:100%;height:285px;position:relative}
+.ot-chart canvas{width:100%!important;height:100%!important}
+.ot-table-wrap{overflow:auto}
+.ot-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
+.ot-table th{background:#f3f7fb;color:#58738d;font-size:10px;text-transform:uppercase;letter-spacing:.4px;padding:12px 10px;text-align:right}
+.ot-table th:first-child,.ot-table td:first-child{text-align:left}
+.ot-table td{padding:12px 10px;border-bottom:1px solid #edf1f5;text-align:right;color:#385873}
+.ot-table tfoot td{font-weight:800;background:#f7fafd;color:#173b60}
+.ot-positive{color:#b45309!important}.ot-negative{color:#16805d!important}
+.ot-empty{text-align:center;padding:55px 20px;color:#8294a8}
+.ot-empty strong{display:block;font-size:17px;color:#355570;margin-bottom:8px}
+.ot-meta{font-size:11px;color:#8294a8;margin-top:10px}
+.ot-flash{margin:0 0 15px;padding:12px 14px;border-radius:9px;font-size:12px;background:#eff6ff;color:#285781}
+@media(max-width:900px){.ot-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ot-grid{grid-template-columns:1fr}.ot-wrap{padding:22px 16px}}
+@media(max-width:520px){.ot-kpis{grid-template-columns:1fr 1fr;gap:8px}.ot-card{padding:14px}.ot-kpi{gap:9px}.ot-kpi-icon{width:36px;height:36px}.ot-kpi strong{font-size:17px}.ot-head h1{font-size:24px}}
+@media print{.d2-ref-sidebar,.d2-ref-side-close,.d2-ref-backdrop,.ot-actions,.ot-filters{display:none!important}.d2-ref-main{margin:0!important}.ot-wrap{padding:0}.ot-card{box-shadow:none;break-inside:avoid}}
+</style>
+{% endblock %}
+{% block content %}
+<main class="ot-wrap">
+  <header class="ot-head">
+    <div>
+      <p class="ot-eyebrow">Dress 2 Garment Manufacturing</p>
+      <h1>Overtime Monitoring Dashboard</h1>
+      <p class="ot-sub">Based on OT Calculation (OT Calc)</p>
+    </div>
+    <div class="ot-actions">
+      <form method="get" action="{{ url_for('ot_monitoring') }}" class="ot-filters">
+        <select class="ot-select" name="period" aria-label="Periode" onchange="this.form.submit()">
+          {% for item in reports %}<option value="{{ item.period }}" {% if item.period == selected_period %}selected{% endif %}>{{ item.label }}</option>{% endfor %}
+        </select>
+        {% if report %}
+        <select class="ot-select" name="section" aria-label="Section" onchange="this.form.submit()">
+          <option value="">All Section</option>
+          {% for item in report.sections %}<option value="{{ item.name }}" {% if item.name == selected_section %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+        </select>
+        {% endif %}
+      </form>
+      <button class="ot-btn secondary" type="button" onclick="window.print()">Print / PDF</button>
+      <button class="ot-btn" type="button" id="exportOt">Export Excel</button>
+    </div>
+  </header>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}{% for category,message in messages %}<div class="ot-flash">{{ message }}</div>{% endfor %}{% endif %}
+  {% endwith %}
+  {% if report %}
+    {% set ns = namespace(mp=0,plan=0,actual=0) %}
+    {% for s in report.sections %}
+      {% set ns.mp = ns.mp + s.mp %}
+      {% set ns.plan = ns.plan + s.cum %}
+      {% for i in range(report.last + 1) %}{% set ns.actual = ns.actual + s.reg[i] + s.all[i] %}{% endfor %}
+    {% endfor %}
+    {% set variance = ns.actual - ns.plan %}
+    {% set achievement = (ns.actual / ns.plan * 100) if ns.plan else 0 %}
+    <section class="ot-kpis">
+      <article class="ot-card ot-kpi"><div class="ot-kpi-icon">◷</div><div><small>Total OT Plan</small><strong>{{ "{:,.1f}".format(ns.plan) }}</strong><em>Hours · MTD budget</em></div></article>
+      <article class="ot-card ot-kpi"><div class="ot-kpi-icon">✓</div><div><small>Total OT Actual</small><strong>{{ "{:,.1f}".format(ns.actual) }}</strong><em>Regular + All In</em></div></article>
+      <article class="ot-card ot-kpi"><div class="ot-kpi-icon">↕</div><div><small>Variance</small><strong class="{{ 'ot-positive' if variance > 0 else 'ot-negative' }}">{{ "{:+,.1f}".format(variance) }}</strong><em>Actual − Plan (Hours)</em></div></article>
+      <article class="ot-card ot-kpi"><div class="ot-kpi-icon">◎</div><div><small>Achievement vs Plan</small><strong>{{ "{:.1f}%".format(achievement) }}</strong><em>{{ ns.mp|int }} MP · {{ report.hk }}/{{ report.hkTotal|int }} working days</em></div></article>
+    </section>
+    <section class="ot-grid">
+      <article class="ot-card">
+        <h2>OT Trend (Weekly) <span>Plan · Actual · Variance</span></h2>
+        <div class="ot-chart"><canvas id="otTrend"></canvas></div>
+      </article>
+      <article class="ot-card">
+        <h2>OT by Section (Actual)</h2>
+        <div class="ot-chart"><canvas id="otSection"></canvas></div>
+      </article>
+    </section>
+    <section class="ot-card">
+      <h2>OT Detail by Section <span>Hours</span></h2>
+      <div class="ot-table-wrap">
+        <table class="ot-table" id="otTable">
+          <thead><tr><th>Section</th><th>MP</th><th>OT Plan</th><th>Regular</th><th>All In</th><th>OT Actual</th><th>Variance</th><th>Variance %</th></tr></thead>
+          <tbody>
+          {% set totals = namespace(mp=0,plan=0,reg=0,all=0,actual=0) %}
+          {% for s in report.sections %}
+            {% set reg = s.reg[:report.last + 1]|sum %}
+            {% set allin = s.all[:report.last + 1]|sum %}
+            {% set actual = reg + allin %}
+            {% set var = actual - s.cum %}
+            {% set totals.mp = totals.mp + s.mp %}{% set totals.plan = totals.plan + s.cum %}
+            {% set totals.reg = totals.reg + reg %}{% set totals.all = totals.all + allin %}{% set totals.actual = totals.actual + actual %}
+            <tr><td>{{ s.name }}</td><td>{{ s.mp|int }}</td><td>{{ "{:,.1f}".format(s.cum) }}</td><td>{{ "{:,.1f}".format(reg) }}</td><td>{{ "{:,.1f}".format(allin) }}</td><td>{{ "{:,.1f}".format(actual) }}</td><td class="{{ 'ot-positive' if var > 0 else 'ot-negative' }}">{{ "{:+,.1f}".format(var) }}</td><td>{{ "{:+,.1f}%".format((var/s.cum*100) if s.cum else 0) }}</td></tr>
+          {% endfor %}
+          </tbody>
+          <tfoot><tr><td>Total</td><td>{{ totals.mp|int }}</td><td>{{ "{:,.1f}".format(totals.plan) }}</td><td>{{ "{:,.1f}".format(totals.reg) }}</td><td>{{ "{:,.1f}".format(totals.all) }}</td><td>{{ "{:,.1f}".format(totals.actual) }}</td><td>{{ "{:+,.1f}".format(totals.actual-totals.plan) }}</td><td>{{ "{:+,.1f}%".format(((totals.actual-totals.plan)/totals.plan*100) if totals.plan else 0) }}</td></tr></tfoot>
+        </table>
+      </div>
+      <p class="ot-meta">Last Update: {{ report.updated_label or report.uploaded_at }} · File: {{ report.filename }} · Uploaded by: {{ report.uploaded_by }}</p>
+    </section>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+      const otReport = {{ report|tojson }};
+      const sectionRows = otReport.sections.map(s => {
+        const actual = s.reg.slice(0, otReport.last + 1).reduce((a,b)=>a+b,0) + s.all.slice(0, otReport.last + 1).reduce((a,b)=>a+b,0);
+        return {name:s.name,plan:s.cum,actual};
+      });
+      const byWeek = new Map();
+      otReport.dates.forEach((iso,i) => {
+        if (i > otReport.last) return;
+        const d = new Date(iso+"T00:00:00");
+        const monday = new Date(d); monday.setDate(d.getDate() - ((d.getDay()+6)%7));
+        const key = monday.toISOString().slice(0,10);
+        if (!byWeek.has(key)) byWeek.set(key,{label:"W"+(byWeek.size+1),plan:0,actual:0});
+        const w = byWeek.get(key);
+        w.actual += otReport.sections.reduce((sum,s)=>sum+s.reg[i]+s.all[i],0);
+      });
+      const workdays = Math.max(1, otReport.hk);
+      const totalPlan = otReport.sections.reduce((sum,s)=>sum+s.cum,0);
+      const weeks = [...byWeek.values()];
+      weeks.forEach(w => w.plan = totalPlan / workdays * Math.min(5, Math.max(1, Math.round(workdays/weeks.length))));
+      if (weeks.length && totalPlan) weeks[weeks.length-1].plan = Math.max(0,totalPlan-weeks.slice(0,-1).reduce((a,w)=>a+w.plan,0));
+      if (window.Chart) {
+        new Chart(document.getElementById("otTrend"), {type:"bar",data:{labels:weeks.map(w=>w.label),datasets:[
+          {label:"Plan",data:weeks.map(w=>w.plan),backgroundColor:"#b4ccee",borderRadius:5},
+          {label:"Actual",data:weeks.map(w=>w.actual),backgroundColor:"#1765c4",borderRadius:5},
+          {label:"Variance",type:"line",data:weeks.map(w=>w.actual-w.plan),borderColor:"#08264c",borderDash:[5,4],pointRadius:3,tension:.25}
+        ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom"}},scales:{y:{beginAtZero:true}}}});
+        new Chart(document.getElementById("otSection"), {type:"doughnut",data:{labels:sectionRows.map(x=>x.name),datasets:[{data:sectionRows.map(x=>x.actual),backgroundColor:["#08264c","#1765c4","#2f80e3","#b4ccee","#123b70","#69748c","#d0d6e0","#9aa6bd","#4c9a9a","#7c91b2"],borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,cutout:"66%",plugins:{legend:{position:"bottom"}}}});
+      }
+      document.getElementById("exportOt").addEventListener("click",()=>{
+        const rows=[["Section","MP","OT Plan","Regular","All In","OT Actual","Variance","Variance %"]];
+        otReport.sections.forEach(s=>{const reg=s.reg.slice(0,otReport.last+1).reduce((a,b)=>a+b,0);const all=s.all.slice(0,otReport.last+1).reduce((a,b)=>a+b,0);const actual=reg+all;const variance=actual-s.cum;rows.push([s.name,s.mp,s.cum,reg,all,actual,variance,s.cum?variance/s.cum*100:0]);});
+        const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+        const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="OT_Monitoring_"+otReport.period+".csv";a.click();URL.revokeObjectURL(a.href);
+      });
+    </script>
+  {% else %}
+    <section class="ot-card ot-empty"><strong>Belum ada data OT Monitoring</strong>Login melalui menu Input Harian untuk mengunggah file Kontrol OT Dress 2.</section>
+  {% endif %}
+</main>
+{% endblock %}
