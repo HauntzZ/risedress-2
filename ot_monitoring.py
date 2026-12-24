@@ -246,38 +246,98 @@ def _parse_ot_workbook(raw, filename):
     }
 
 
-def _supabase_request(path, method="GET", payload=None, prefer=None):
+def _auth_token_data():
+    encrypted = session.get("supabase_auth_tokens")
+    if not encrypted:
+        raise RuntimeError("Sesi login Supabase tidak ditemukan. Silakan login kembali.")
+    from auth_tokens import decrypt_auth_tokens
+    tokens = decrypt_auth_tokens(encrypted)
+    if not tokens.get("access_token") or not tokens.get("refresh_token"):
+        raise RuntimeError("Sesi autentikasi tidak lengkap. Silakan login kembali.")
+    return tokens
+
+
+def _refresh_auth_tokens(tokens):
     supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
-    secret_key = os.environ.get("SUPABASE_SECRET_KEY", "").strip()
-    if not secret_key:
-        raise RuntimeError(
-            "SUPABASE_SECRET_KEY belum dikonfigurasi pada environment Vercel project tesabcd."
-        )
-    if not supabase_url:
-        raise RuntimeError("SUPABASE_URL belum dikonfigurasi.")
-
-    headers = {
-        "apikey": secret_key,
-        "Accept": "application/json",
-    }
-    if payload is not None:
-        headers["Content-Type"] = "application/json"
-    if prefer:
-        headers["Prefer"] = prefer
-
-    data = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
+    publishable_key = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "").strip()
+    if not supabase_url or not publishable_key:
+        raise RuntimeError("Konfigurasi Supabase Auth belum lengkap.")
     req = Request(
-        f"{supabase_url}/rest/v1/{path}",
-        data=data,
-        headers=headers,
-        method=method,
+        f"{supabase_url}/auth/v1/token?grant_type=refresh_token",
+        data=json.dumps({"refresh_token": tokens["refresh_token"]}).encode("utf-8"),
+        headers={
+            "apikey": publishable_key,
+            "Content-Type": "application/json",
+        },
+        method="POST",
     )
     try:
         with urlopen(req, timeout=20) as response:
+            refreshed = json.loads(response.read().decode("utf-8"))
+    except HTTPError:
+        raise RuntimeError("Sesi login telah berakhir. Silakan login kembali.") from None
+    except (URLError, TimeoutError, json.JSONDecodeError):
+        raise RuntimeError("Layanan autentikasi Supabase tidak dapat dihubungi.") from None
+
+    from auth_tokens import encrypt_auth_tokens
+    updated = {
+        "access_token": refreshed.get("access_token"),
+        "refresh_token": refreshed.get("refresh_token") or tokens["refresh_token"],
+        "expires_at": refreshed.get("expires_at"),
+    }
+    if not updated["access_token"]:
+        raise RuntimeError("Supabase tidak mengembalikan access token baru.")
+    session["supabase_auth_tokens"] = encrypt_auth_tokens(updated)
+    session.modified = True
+    return updated
+
+
+def _get_valid_auth_tokens():
+    tokens = _auth_token_data()
+    expires_at = _as_number(tokens.get("expires_at"), 0)
+    if expires_at and expires_at <= datetime.now(timezone.utc).timestamp() + 60:
+        return _refresh_auth_tokens(tokens)
+    return tokens
+
+
+def _supabase_request(path, method="GET", payload=None, prefer=None):
+    supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    publishable_key = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "").strip()
+    if not supabase_url or not publishable_key:
+        raise RuntimeError("SUPABASE_URL atau SUPABASE_PUBLISHABLE_KEY belum dikonfigurasi.")
+    data = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
+
+    def send(access_token):
+        headers = {
+            "apikey": publishable_key,
+            "Authorization": f"Bearer {access_token}",
+            "Accept": "application/json",
+        }
+        if payload is not None:
+            headers["Content-Type"] = "application/json"
+        if prefer:
+            headers["Prefer"] = prefer
+        req = Request(
+            f"{supabase_url}/rest/v1/{path}",
+            data=data,
+            headers=headers,
+            method=method,
+        )
+        with urlopen(req, timeout=20) as response:
             body = response.read()
             return json.loads(body.decode("utf-8")) if body else None
+
+    tokens = _get_valid_auth_tokens()
+    try:
+        return send(tokens["access_token"])
     except HTTPError as exc:
-        raise RuntimeError(f"Supabase OT database request gagal (HTTP {exc.code}).") from None
+        if exc.code != 401:
+            raise RuntimeError(f"Supabase OT database request gagal (HTTP {exc.code}).") from None
+        refreshed = _refresh_auth_tokens(tokens)
+        try:
+            return send(refreshed["access_token"])
+        except HTTPError as retry_exc:
+            raise RuntimeError(f"Supabase OT database request gagal (HTTP {retry_exc.code}).") from None
     except (URLError, TimeoutError, json.JSONDecodeError):
         raise RuntimeError("Supabase OT database tidak dapat dihubungi.") from None
 
