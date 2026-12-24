@@ -2,3 +2,4 @@ Flask
 openpyxl
 Werkzeug
 PyMySQL
+xlrd==2.0.1
