@@ -1392,7 +1392,7 @@ def skill_matrix_input():
                         raise ValueError("ID operator tidak valid.")
                     existing = _supabase_rest(
                         "d2_skill_matrix_operators",
-                        query="select=id& id=eq." + quote(operator_id, safe="") + "&limit=1",
+                        query="select=id&id=eq." + quote(operator_id, safe="") + "&limit=1",
                     ) or []
                     if not existing:
                         raise ValueError("Data operator tidak ditemukan. Muat ulang halaman.")
