@@ -3,7 +3,6 @@
 {% block body_class %}dash-page d2-ref-page projection-host-page{% endblock %}
 {% block extra_css %}
 <style>
-  .projection-host-page .d2-global-theme-toggle{display:none!important}
   .projection-frame-wrap{width:100%;height:calc(100vh - 0px);min-height:720px;overflow:hidden;background:#eef1f5}
   .projection-frame{display:block;width:100%;height:100%;min-height:720px;border:0;background:#eef1f5}
   @media(max-width:900px){.projection-frame-wrap{height:calc(100vh - 4px);min-height:650px}}
@@ -11,6 +10,6 @@
 {% endblock %}
 {% block content %}
 <div class="projection-frame-wrap">
-  <iframe class="projection-frame" title="Dress 2 Production Start-up and Style Risk Projection" src="{{ url_for('static', filename='projection/index.html') + '?v=20261227-theme' }}"></iframe>
+  <iframe class="projection-frame" title="Dress 2 Production Start-up and Style Risk Projection" src="{{ url_for('static', filename='projection/index.html') + '?v=20261227-theme-sync' }}"></iframe>
 </div>
 {% endblock %}
