@@ -1137,6 +1137,11 @@ def live_pulse():
         updated_at_label=payload["updated_at_label"],
         excel_updated_at=_get_excel_updated_at(),
         line_display_settings=payload.get("line_display_settings", []),
+        line_slots=[
+            str(row.get("line_code") or "").strip().upper()
+            for row in payload.get("line_display_settings", [])
+            if row.get("show_on_monitoring", True)
+        ],
     )
 
 
