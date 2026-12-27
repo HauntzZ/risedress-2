@@ -105,6 +105,18 @@
         </form>
         {% endfor %}
       </div>
+      <div class="d2-line-manager-list d2-line-visibility-list">
+        {% for item in line_master_all|default([]) %}
+        <form method="post" action="{{ url_for('admin_live_pulse', date=today_iso) }}" class="d2-line-manager-item d2-line-visibility-item">
+          <input type="hidden" name="action" value="toggle_show_on_monitoring">
+          <input type="hidden" name="tanggal" value="{{ today_iso }}">
+          <input type="hidden" name="line_code" value="{{ item.line_code }}">
+          <input type="hidden" name="show_on_monitoring" value="{{ 'false' if item.show_on_monitoring else 'true' }}">
+          <span>Line {{ item.line_code }}</span>
+          <label class="d2-chk"><input type="checkbox" {% if item.show_on_monitoring is not defined or item.show_on_monitoring %}checked{% endif %} onchange="this.form.submit()"> Show on Monitoring</label>
+        </form>
+        {% endfor %}
+      </div>
     </div>
   </section>
 
