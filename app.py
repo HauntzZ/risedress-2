@@ -696,6 +696,10 @@ def build_live_pulse_payload(tanggal: str | None = None):
     store = get_pulse_data(target_date)
     schedules = store.get("schedules", {})
     hourly = store.get("hourly", [])
+    line_display_settings = _supabase_rest(
+        "d2_skill_matrix_lines",
+        query="select=line_code,show_on_monitoring&order=line_code.asc",
+    ) or []
 
     latest_by_line = _latest_hourly_by_key(hourly)
     actual_by_line = dict(latest_by_line)
@@ -778,6 +782,7 @@ def build_live_pulse_payload(tanggal: str | None = None):
         "hourly_variance": hourly_variance,
         "schedules": list(schedules.values()),
         "hourly": hourly,
+        "line_display_settings": line_display_settings,
         "updated_at": raw_updated,
         "updated_at_label": _format_updated_at(raw_updated),
     }
@@ -991,6 +996,19 @@ def admin_live_pulse():
                 app.logger.exception("Monitoring line status update failed")
                 flash(f"Gagal mengubah Line {code}.", "error")
             return redirect(url_for("admin_live_pulse", date=tanggal_str))
+        if action == "toggle_show_on_monitoring":
+            code = request.form.get("line_code", "").strip().upper()
+            show = request.form.get("show_on_monitoring") == "true"
+            try:
+                _supabase_rest(
+                    "d2_skill_matrix_lines", "PATCH", "line_code=eq." + quote(code, safe=""),
+                    {"show_on_monitoring": show}, "return=minimal"
+                )
+                flash(f"Line {code}: {'ditampilkan' if show else 'disembunyikan'} pada Monitoring.", "success")
+            except Exception:
+                app.logger.exception("Monitoring card visibility update failed")
+                flash(f"Gagal mengubah tampilan Monitoring Line {code}.", "error")
+            return redirect(url_for("admin_live_pulse", date=tanggal_str))
 
         line_code = request.form.get("line_code", "").strip().upper()
         buyer = request.form.get("buyer", "").strip()
@@ -1042,7 +1060,7 @@ def admin_live_pulse():
 
     selected_date = _normalize_date(request.args.get("date"))
     store = get_pulse_data(selected_date)
-    line_master_all = _supabase_rest("d2_skill_matrix_lines", query="select=line_code,is_active&order=line_code.asc") or []
+    line_master_all = _supabase_rest("d2_skill_matrix_lines", query="select=line_code,is_active,show_on_monitoring&order=line_code.asc") or []
     line_sort_key = lambda value: (
         int("".join(ch for ch in str(value) if ch.isdigit()) or 0),
         "".join(ch for ch in str(value) if ch.isalpha()),
@@ -1098,6 +1116,7 @@ def api_live_pulse():
         "schedules": payload["schedules"],
         "hourly": payload["hourly"],
         "hourly_variance": payload["hourly_variance"],
+        "line_display_settings": payload.get("line_display_settings", []),
         "updated_at": payload["updated_at"],
         "updated_at_label": payload["updated_at_label"],
         "excel_updated_at": _get_excel_updated_at(),
@@ -1117,6 +1136,7 @@ def live_pulse():
         updated_at=payload["updated_at"],
         updated_at_label=payload["updated_at_label"],
         excel_updated_at=_get_excel_updated_at(),
+        line_display_settings=payload.get("line_display_settings", []),
     )
 
 
