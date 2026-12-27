@@ -78,6 +78,15 @@
           <span>Skill Matrix</span>
         </a>
 
+        <a
+          class="d2-ref-link {{ 'is-active' if request.path == url_for('static', filename='projection/index.html') else '' }}"
+          href="{{ url_for('static', filename='projection/index.html') }}"
+          {% if request.path == url_for('static', filename='projection/index.html') %}aria-current="page"{% endif %}
+        >
+          <span aria-hidden="true">📈</span>
+          <span>Projection</span>
+        </a>
+
       </nav>
 
       <div class="d2-ref-promo">
