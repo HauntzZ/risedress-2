@@ -123,7 +123,7 @@
     </div>
   </section>
 
-  <!-- Line Performance Cards (16 slot line tetap ada, isi otomatis dari database) -->
+  <!-- Line Performance Cards (ditampilkan sesuai pengaturan Show on Monitoring per line) -->
   <section class="d2-card d2-ref-card d2-section-gap" id="lineCardsSection">
     <div class="d2-card-head d2-ref-card-head">
       <div>
@@ -131,7 +131,7 @@
         <p class="d2-sub">Output, buyer/style, dan persentase pencapaian per line (database)</p>
       </div>
       <span class="d2-meta-chip" id="lineCardsCount">
-        {{ ns_cards.active_count }} / {{ line_slots|length }} Active Lines
+        {{ ns_cards.active_count }} / {{ line_slots|length }} Shown Lines
       </span>
     </div>
 
@@ -179,7 +179,7 @@
         aria-expanded="false"
         aria-controls="lineCardsMore"
         aria-label="Tampilkan sisa line performance cards"
-        title="Tampilkan semua 16 line"
+        title="Tampilkan semua line"
       >⌄</button>
     </div>
   </section>
