@@ -7,10 +7,11 @@
 
 :root[data-theme=dark]{--bg:#0a1120;--panel:#111b2e;--ink:#e5ebf5;--mute:#97a5bd;--line:#24314a;--navy:#060d1a;--blue:#5b9bff;--teal:#2dd4bf;--red:#ff7a6e;--amber:#f0b04a;--redbg:#3a1c1c;--amberbg:#382a12;--soft:#16223a;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif}
-header{background:linear-gradient(180deg,#ffffff 0%,#f6f8fb 100%);color:#17263f;padding:17px 24px 0;border-bottom:1px solid #dce3ed;box-shadow:0 2px 10px rgba(20,38,65,.045)}header h1{margin:0;font-size:19px;font-weight:650;letter-spacing:.012em;text-wrap:balance;color:#14243d}header p{margin:4px 0 12px;color:#64748b;font-size:12.5px}
+header{background:linear-gradient(115deg,#fafdff 0%,#edf4fc 58%,#eef8f6 100%);color:#17263f;padding:17px 24px 0;border-bottom:1px solid #d4e0ed;border-top:3px solid #3b78c8;box-shadow:0 3px 13px rgba(31,65,105,.07)}header h1{margin:0;font-size:19px;font-weight:700;letter-spacing:.012em;text-wrap:balance;color:#183b68}header h1 span{color:#087f83}header p{margin:4px 0 12px;color:#5c708b;font-size:12.5px}
 .filters{display:flex;flex-wrap:wrap;gap:10px;padding-bottom:12px}.filters label{font-size:11px;color:#52627a;display:flex;flex-direction:column;gap:3px}
-:root[data-theme=dark] header{background:linear-gradient(180deg,#101d32 0%,#0b172a 100%);color:#f5f8ff;border-bottom:1px solid #263650;box-shadow:0 2px 12px rgba(0,0,0,.18)}
+:root[data-theme=dark] header{background:linear-gradient(180deg,#101d32 0%,#0b172a 100%);color:#f5f8ff;border-bottom:1px solid #263650;border-top:3px solid #2dd4bf;box-shadow:0 2px 12px rgba(0,0,0,.18)}
 :root[data-theme=dark] header h1{color:#f5f8ff}
+:root[data-theme=dark] header h1 span{color:#5ee2d1}
 :root[data-theme=dark] header p,:root[data-theme=dark] .filters label{color:#a9b8d4}
 select,input,button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:5px 8px}button{cursor:pointer;font-weight:500}button.pri{background:var(--blue);border-color:var(--blue);color:#fff}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 nav{display:flex;overflow-x:auto;gap:4px;scrollbar-width:thin}nav a{color:#a9b8d4;text-decoration:none;padding:9px 13px;white-space:nowrap;border-bottom:3px solid transparent;font-weight:500;transition:background .18s,color .18s}nav a.on{color:#fff;border-bottom-color:var(--teal)}
