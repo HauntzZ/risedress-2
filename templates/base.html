@@ -79,9 +79,9 @@
         </a>
 
         <a
-          class="d2-ref-link {{ 'is-active' if request.path == url_for('static', filename='projection/index.html') else '' }}"
-          href="{{ url_for('static', filename='projection/index.html') }}"
-          {% if request.path == url_for('static', filename='projection/index.html') %}aria-current="page"{% endif %}
+          class="d2-ref-link {{ 'is-active' if request.path == url_for('projection') else '' }}"
+          href="{{ url_for('projection') }}"
+          {% if request.path == url_for('projection') %}aria-current="page"{% endif %}
         >
           <span aria-hidden="true">📈</span>
           <span>Projection</span>

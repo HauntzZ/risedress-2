@@ -1265,6 +1265,13 @@ def api_weekly_shipment_save():
 
 
 
+# ---------------- Projection ----------------
+
+@app.route("/projection")
+def projection():
+    return render_template("projection.html")
+
+
 # ---------------- Skill Matrix ----------------
 
 @app.route("/ie-d2-login")
