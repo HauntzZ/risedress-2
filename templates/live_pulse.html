@@ -10,12 +10,7 @@
 {% set lines = lines | default([]) %}
 {% set hourly_variance = hourly_variance | default([]) %}
 
-{% set line_slots = [
-  '1', '2', '3A', '3B',
-  '4A', '4B', '5', '8A',
-  '8B', '9A', '9B', '11A',
-  '11B', '12A', '12B', '13A'
-] %}
+{% set line_slots = line_slots | default([]) %}
 
 {% set no_of_line = (kpi.get('no_of_line') if kpi.get('no_of_line') is not none else 0) | int %}
 {% set hari_kerja = (kpi.get('hari_kerja') if kpi.get('hari_kerja') is not none else 0) | int %}
@@ -308,12 +303,7 @@
 
 <script>
   (() => {
-    const LINE_SLOTS = [
-      "1", "2", "3A", "3B",
-      "4A", "4B", "5", "8A",
-      "8B", "9A", "9B", "11A",
-      "11B", "12A", "12B", "13A"
-    ];
+    const LINE_SLOTS = {{ line_slots | tojson }};
 
     const applyWidths = (root = document) => {
       root.querySelectorAll("[data-width]").forEach((el) => {
@@ -580,7 +570,7 @@
       `;
     };
 
-    const renderSchedulesIntoCards = (schedules, hourlyArr) => {
+    const renderSchedulesIntoCards = (schedules, hourlyArr, lineDisplaySettings) => {
       const body = document.getElementById("lineCardsBody");
       if (!body) return;
 
@@ -643,7 +633,13 @@
         }
       });
 
-      const slots = [...LINE_SLOTS];
+      const settings = Array.isArray(lineDisplaySettings) ? lineDisplaySettings : null;
+      const slots = settings
+        ? settings.map((item) => String(item.line_code || "").trim().toUpperCase()).filter(Boolean)
+        : [...LINE_SLOTS];
+      const showOnMonitoring = new Map(
+        (settings || []).map((item) => [String(item.line_code || "").trim().toUpperCase(), item.show_on_monitoring !== false])
+      );
       dbByLine.forEach((_, code) => {
         if (!slots.includes(code)) slots.push(code);
       });
@@ -656,14 +652,16 @@
         return { line: code, chief: "-", plan: 0, actual: 0, pct: 0, hasData: false };
       });
 
-      body.innerHTML = merged.slice(0, 4).map(makeSlotCardHtml).join("");
+      const visibleMerged = merged.filter((item) => showOnMonitoring.get(item.line) !== false);
+      body.innerHTML = visibleMerged.slice(0, 4).map(makeSlotCardHtml).join("");
       if (moreCards) {
-        moreCards.innerHTML = merged.slice(4).map(makeSlotCardHtml).join("");
+        moreCards.innerHTML = visibleMerged.slice(4).map(makeSlotCardHtml).join("");
       }
 
+      const visibleActiveItems = visibleMerged.filter((x) => x.hasData);
       const activeItems = merged.filter((x) => x.hasData);
       if (countChip) {
-        countChip.textContent = `${activeItems.length} / ${merged.length} Active Lines`;
+        countChip.textContent = `${visibleActiveItems.length} / ${visibleMerged.length} Shown Lines`;
       }
 
       applyWidths(document.getElementById("lineCardsSection") || document);
@@ -686,7 +684,7 @@
         if (Array.isArray(data.hourly_variance)) {
           renderHourlyVariance(data.hourly_variance);
         }
-        renderSchedulesIntoCards(data.schedules || [], data.hourly || []);
+        renderSchedulesIntoCards(data.schedules || [], data.hourly || [], data.line_display_settings || []);
         renderRealtimeOverview(data.hourly || [], data.schedules || []);
       } catch (_) {}
     };
