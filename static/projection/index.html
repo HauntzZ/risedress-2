@@ -4,8 +4,17 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap">
 <style>
 :root{--bg:#eef1f5;--panel:#fff;--ink:#12203a;--mute:#5d6b82;--line:#d9dee8;--navy:#0b1b36;--blue:#1668e3;--teal:#0d9488;--red:#c0362c;--amber:#b86e00;--redbg:#fbeae8;--amberbg:#fdf1dc;--soft:#f5f7fa;color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0a1120;--panel:#111b2e;--ink:#e5ebf5;--mute:#97a5bd;--line:#24314a;--navy:#060d1a;--blue:#5b9bff;--teal:#2dd4bf;--red:#ff7a6e;--amber:#f0b04a;--redbg:#3a1c1c;--amberbg:#382a12;--soft:#16223a;color-scheme:dark}}
+
 :root[data-theme=dark]{--bg:#0a1120;--panel:#111b2e;--ink:#e5ebf5;--mute:#97a5bd;--line:#24314a;--navy:#060d1a;--blue:#5b9bff;--teal:#2dd4bf;--red:#ff7a6e;--amber:#f0b04a;--redbg:#3a1c1c;--amberbg:#382a12;--soft:#16223a;color-scheme:dark}
+.projection-headline{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.projection-headline h1{min-width:0}
+.projection-theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;min-height:36px;padding:7px 12px;border:1px solid rgba(255,255,255,.24);border-radius:6px;background:rgba(255,255,255,.08);color:#fff;font-size:12px;font-weight:600;letter-spacing:.01em;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.projection-theme-toggle:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.42)}
+.projection-theme-toggle:active{transform:translateY(1px)}
+.projection-theme-toggle .theme-icon{font-size:15px;line-height:1}
+:root[data-theme=dark] .projection-theme-toggle{background:rgba(91,155,255,.16);border-color:rgba(91,155,255,.42)}
+@media(max-width:600px){.projection-headline{align-items:flex-start}.projection-headline h1{font-size:16px}.projection-theme-toggle{min-height:34px;padding:6px 9px}.projection-theme-toggle .theme-label{display:none}}
+
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif}
 header{background:var(--navy);color:#fff;padding:16px 24px 0}header h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.01em;text-wrap:balance}header p{margin:4px 0 12px;color:#a9b8d4;font-size:12.5px}
 .filters{display:flex;flex-wrap:wrap;gap:10px;padding-bottom:12px}.filters label{font-size:11px;color:#a9b8d4;display:flex;flex-direction:column;gap:3px}
@@ -22,7 +31,19 @@ ul.ins{margin:0;padding-left:18px}ul.ins li{margin-bottom:7px}svg{display:block;
 .matrix{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}.col{border:1px solid var(--line);border-radius:5px;padding:10px;max-height:460px;overflow:auto}.col h3{margin:0 0 8px;font-size:13px}.item{border-top:1px solid var(--line);padding:7px 0;font-size:12px}.empty{color:var(--mute);padding:18px 0}.note{font-size:12px;color:var(--mute)}.warn{background:var(--amberbg);border-radius:5px;padding:9px 12px;font-size:12.5px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.map label{font-size:12px;display:flex;flex-direction:column}
 @media(max-width:600px){header,main{padding-left:14px;padding-right:14px}.day{font-size:10px;padding:3px}}
 </style></head><body>
-<header><h1>DRESS 2 | <span id="ttl">JANUARY 2027</span> – PRODUCTION START-UP &amp; STYLE RISK ANALYSIS</h1><p id="src">Loading production plan…</p>
+<script>
+(()=>{const key='d2_projection_theme';let theme='light';try{theme=localStorage.getItem(key)==='dark'?'dark':'light'}catch(_){}
+document.documentElement.dataset.theme=theme;
+const sync=()=>{const b=document.getElementById('projectionThemeToggle');if(!b)return;const dark=document.documentElement.dataset.theme==='dark';b.setAttribute('aria-pressed',String(dark));b.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');b.title=dark?'Switch to light mode':'Switch to dark mode';b.querySelector('.theme-icon').textContent=dark?'☀':'☾';b.querySelector('.theme-label').textContent=dark?'Light mode':'Dark mode'};
+document.addEventListener('DOMContentLoaded',()=>{sync();document.getElementById('projectionThemeToggle')?.addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem(key,next)}catch(_){}sync()})});
+})();
+</script>
+<header>
+<div class="projection-headline">
+  <h1>DRESS 2 | <span id="ttl">JANUARY 2027</span> – PRODUCTION START-UP &amp; STYLE RISK ANALYSIS</h1>
+  <button type="button" id="projectionThemeToggle" class="projection-theme-toggle" aria-pressed="false" aria-label="Switch to dark mode" title="Switch to dark mode"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Dark mode</span></button>
+</div>
+<p id="src">Loading production plan…</p>
 <div class="filters"><label>Month<select id="fm"></select></label><label>Plan version<select id="fv"></select></label><label>Line group<select id="fl"></select></label><label>Buyer<select id="fb"></select></label><label>Delivery status<select id="fs"></select></label></div><nav id="nav"></nav></header>
 <main><div class="grid" id="view"><div class="p empty">Preparing analysis…</div></div></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
