@@ -16,9 +16,10 @@
 {% for code in canonical_line_order %}
   {% if code in line_slots %}{% set _ = ns_order.items.append(code) %}{% endif %}
 {% endfor %}
-{% for code in ns_order.items %}
+{% for code in line_slots %}
   {% if code not in canonical_line_order %}{% set _ = ns_order.items.append(code) %}{% endif %}
 {% endfor %}
+{% set line_slots = ns_order.items %}
 
 {% set no_of_line = (kpi.get('no_of_line') if kpi.get('no_of_line') is not none else 0) | int %}
 {% set hari_kerja = (kpi.get('hari_kerja') if kpi.get('hari_kerja') is not none else 0) | int %}
