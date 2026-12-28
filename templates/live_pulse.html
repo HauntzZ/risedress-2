@@ -14,7 +14,7 @@
   '1', '2', '3A', '3B',
   '4A', '4B', '5', '8A',
   '8B', '9A', '9B', '11A',
-  '11B', '12A', '12B', '13A'
+  '11B', '12A', '12B', '13A', '13B'
 ] %}
 
 {% set no_of_line = (kpi.get('no_of_line') if kpi.get('no_of_line') is not none else 0) | int %}
@@ -159,7 +159,7 @@
     </div>
   </section>
 
-  <!-- Line Performance Cards (16 slot line tetap ada, isi otomatis dari database) -->
+  <!-- Line Performance Cards (17 slot line tetap ada, isi otomatis dari database) -->
   <section class="d2-card d2-ref-card d2-section-gap" id="lineCardsSection">
     <div class="d2-card-head d2-ref-card-head">
       <div>
@@ -215,7 +215,7 @@
         aria-expanded="false"
         aria-controls="lineCardsMore"
         aria-label="Tampilkan sisa line performance cards"
-        title="Tampilkan semua 16 line"
+        title="Tampilkan semua 17 line"
       >⌄</button>
     </div>
   </section>
@@ -343,7 +343,7 @@
       "1", "2", "3A", "3B",
       "4A", "4B", "5", "8A",
       "8B", "9A", "9B", "11A",
-      "11B", "12A", "12B", "13A"
+      "11B", "12A", "12B", "13A", "13B"
     ];
 
     const applyWidths = (root = document) => {
