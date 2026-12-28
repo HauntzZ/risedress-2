@@ -11,6 +11,14 @@
 {% set hourly_variance = hourly_variance | default([]) %}
 
 {% set line_slots = line_slots | default([]) %}
+{% set canonical_line_order = ['1', '2', '3A', '3B', '4A', '4B', '5', '8A', '8B', '9A', '9B', '11A', '11B', '12A', '12B', '13A', '13B'] %}
+{% set ns_order = namespace(items=[]) %}
+{% for code in canonical_line_order %}
+  {% if code in line_slots %}{% set _ = ns_order.items.append(code) %}{% endif %}
+{% endfor %}
+{% for code in ns_order.items %}
+  {% if code not in canonical_line_order %}{% set _ = ns_order.items.append(code) %}{% endif %}
+{% endfor %}
 
 {% set no_of_line = (kpi.get('no_of_line') if kpi.get('no_of_line') is not none else 0) | int %}
 {% set hari_kerja = (kpi.get('hari_kerja') if kpi.get('hari_kerja') is not none else 0) | int %}
@@ -303,7 +311,8 @@
 
 <script>
   (() => {
-    const LINE_SLOTS = {{ line_slots | tojson }};
+    const LINE_ORDER = ["1", "2", "3A", "3B", "4A", "4B", "5", "8A", "8B", "9A", "9B", "11A", "11B", "12A", "12B", "13A", "13B"];
+    const LINE_SLOTS = [...LINE_ORDER, ...{{ line_slots | tojson }}.filter((code) => !LINE_ORDER.includes(String(code).toUpperCase()))];
 
     const applyWidths = (root = document) => {
       root.querySelectorAll("[data-width]").forEach((el) => {
@@ -636,6 +645,14 @@
       const settings = Array.isArray(lineDisplaySettings) ? lineDisplaySettings : null;
       const slots = settings
         ? settings.map((item) => String(item.line_code || "").trim().toUpperCase()).filter(Boolean)
+            .sort((a, b) => {
+              const ai = LINE_SLOTS.indexOf(a);
+              const bi = LINE_SLOTS.indexOf(b);
+              if (ai === -1 && bi === -1) return a.localeCompare(b, "en", { numeric: true });
+              if (ai === -1) return 1;
+              if (bi === -1) return -1;
+              return ai - bi;
+            })
         : [...LINE_SLOTS];
       const showOnMonitoring = new Map(
         (settings || []).map((item) => [String(item.line_code || "").trim().toUpperCase(), item.show_on_monitoring !== false])
