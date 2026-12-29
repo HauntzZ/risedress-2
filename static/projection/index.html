@@ -37,6 +37,17 @@ ul.ins{margin:0;padding-left:18px}ul.ins li{margin-bottom:7px}svg{display:block;
 .bar{display:grid;grid-template-columns:minmax(90px,34%) 1fr auto;gap:8px;align-items:center;margin:4px 0;font-size:12.5px}.bar i{display:block;height:11px;background:var(--blue);border-radius:2px;min-width:2px}.bar em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--mute)}
 .matrix{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}.col{border:1px solid var(--line);border-radius:5px;padding:10px;max-height:460px;overflow:auto}.col h3{margin:0 0 8px;font-size:13px}.item{border-top:1px solid var(--line);padding:7px 0;font-size:12px}.empty{color:var(--mute);padding:18px 0}.note{font-size:12px;color:var(--mute)}.warn{background:var(--amberbg);border-radius:5px;padding:9px 12px;font-size:12.5px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.map label{font-size:12px;display:flex;flex-direction:column}
 @media(max-width:600px){header,main{padding-left:14px;padding-right:14px}.day{font-size:10px;padding:3px}}
+
+/* STORM authenticated Projection experience — light theme only */
+:root:not([data-theme=dark]) body{position:relative;isolation:isolate;background:radial-gradient(ellipse at 8% 8%,rgba(96,165,250,.14),transparent 35%),radial-gradient(ellipse at 92% 90%,rgba(34,211,238,.12),transparent 34%),#f8fafc}
+:root:not([data-theme=dark]) body:before{content:"";position:fixed;inset:-18%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 38% 30% at 18% 25%,rgba(59,130,246,.15),transparent 72%),radial-gradient(ellipse 34% 28% at 78% 30%,rgba(34,211,238,.13),transparent 74%),radial-gradient(ellipse 42% 34% at 58% 82%,rgba(96,165,250,.12),transparent 72%);filter:blur(30px);animation:projectionAurora 34s ease-in-out infinite alternate;will-change:transform}
+@keyframes projectionAurora{0%{transform:translate3d(-1.5%,1%,0) scale(1)}50%{transform:translate3d(1.5%,-1%,0) scale(1.04)}100%{transform:translate3d(2%,1.5%,0) scale(1.02)}}
+:root:not([data-theme=dark]) header{position:relative;background:linear-gradient(115deg,rgba(255,255,255,.96),rgba(239,247,255,.9));border:1px solid #dce9f6;border-top:3px solid #60a5fa;border-radius:0 0 18px 18px;box-shadow:0 10px 28px rgba(39,83,130,.08);backdrop-filter:blur(14px)}
+:root:not([data-theme=dark]) .p{border-radius:16px;border-color:#e0eaf4;box-shadow:0 7px 22px rgba(31,68,110,.055);padding:17px 18px}
+:root:not([data-theme=dark]) .kpis{border-radius:14px;border-color:#e0eaf4;box-shadow:0 5px 18px rgba(31,68,110,.05)}
+:root:not([data-theme=dark]) .col,:root:not([data-theme=dark]) .day{border-radius:10px;border-color:#e0eaf4}
+:root:not([data-theme=dark]) select,:root:not([data-theme=dark]) input,:root:not([data-theme=dark]) button{border-radius:9px}
+@media(prefers-reduced-motion:reduce){:root:not([data-theme=dark]) body:before{animation:none}}
 </style></head><body>
 <script>
 (()=> {
