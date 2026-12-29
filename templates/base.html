@@ -7,9 +7,10 @@
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='storm-favicon.svg') }}?v=20261223">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}?v=20261229all">
   {% block extra_css %}{% endblock %}
-</head>
-<body class="{% block body_class %}dash-page d2-ref-page{% endblock %}">
   {% set ep = request.endpoint or '' %}
+  {% if ep not in ['login', 'kontak'] %}<link rel="stylesheet" href="{{ url_for('static', filename='css/storm_authenticated.css') }}?v=20261229a">{% endif %}
+</head>
+<body class="{% block body_class %}dash-page d2-ref-page{% endblock %}{% if ep not in ['login', 'kontak'] %} storm-app{% endif %}">
 
   <button type="button" class="d2-global-theme-toggle" id="d2ThemeToggle" aria-label="Aktifkan dark mode" title="Ganti ke dark mode"><span class="d2-global-theme-icon" aria-hidden="true">☾</span></button>
 
