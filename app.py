@@ -529,13 +529,30 @@ def load_excel_dashboard():
 
 
 def load_excel_import_inputs():
-    """Read the latest normalized daily rows imported from the Excel workbook."""
-    today = datetime.now(WIB).date()
-    month_start = today.replace(day=1).isoformat()
+    """Read the full month belonging to the latest imported production date.
+
+    Keep the imported month visible after the calendar rolls over. A newer
+    month's upload automatically becomes the Dashboard's active month.
+    """
+    latest_rows = _supabase_rest(
+        "daily_output_excel_imports",
+        query="select=production_date&order=production_date.desc&limit=1",
+    ) or []
+    if not latest_rows or not latest_rows[0].get("production_date"):
+        return []
+
+    latest_date = datetime.strptime(str(latest_rows[0]["production_date"])[:10], "%Y-%m-%d").date()
+    month_start = latest_date.replace(day=1)
+    if latest_date.month == 12:
+        next_month = latest_date.replace(year=latest_date.year + 1, month=1, day=1)
+    else:
+        next_month = latest_date.replace(month=latest_date.month + 1, day=1)
+    month_end = next_month - timedelta(days=1)
+
     return _supabase_rest(
         "daily_output_excel_imports",
-        query="select=production_date,line_code,plan_pcs,actual_pcs,updated_at&production_date=gte." + month_start
-        + "&production_date=lte." + today.isoformat() + "&order=production_date.asc,line_code.asc",
+        query="select=production_date,line_code,plan_pcs,actual_pcs,updated_at&production_date=gte." + month_start.isoformat()
+        + "&production_date=lte." + month_end.isoformat() + "&order=production_date.asc,line_code.asc",
     ) or []
 
 
@@ -574,9 +591,21 @@ def apply_daily_output_inputs(data):
     data["kpi"]["net_var_mtd"] = data["kpi"]["actual_mtd"] - data["kpi"]["plan_mtd"]
     data["kpi"]["ach_mtd"] = data["kpi"]["actual_mtd"] / data["kpi"]["plan_mtd"] if data["kpi"]["plan_mtd"] > 0 else 0
     if by_date:
-        latest_date = max(by_date)
-        data["kpi"]["plan_per_day"] = by_date[latest_date]["plan"]
-        data["kpi"]["act_per_day"] = by_date[latest_date]["actual"]
+        first_date = datetime.strptime(min(by_date), "%Y-%m-%d").date()
+        latest_date = datetime.strptime(max(by_date), "%Y-%m-%d").date()
+        month_names = ("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
+        if first_date.month == latest_date.month and first_date.year == latest_date.year:
+            data["kpi"]["periode_label"] = (
+                f"{first_date.day:02d} – {latest_date.day:02d} "
+                f"{month_names[latest_date.month - 1]} {latest_date.year}"
+            )
+        else:
+            data["kpi"]["periode_label"] = (
+                f"{first_date.day:02d} {month_names[first_date.month - 1]} – "
+                f"{latest_date.day:02d} {month_names[latest_date.month - 1]} {latest_date.year}"
+            )
+        data["kpi"]["plan_per_day"] = by_date[max(by_date)]["plan"]
+        data["kpi"]["act_per_day"] = by_date[max(by_date)]["actual"]
 
     trend_by_day = {int(x.get("tgl", 0)): x for x in data.setdefault("trend", [])}
     for production_date, totals in by_date.items():
